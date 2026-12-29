@@ -108,7 +108,7 @@ def other_programs_agree(b):
 
 @check
 def sizes_like_libjpeg(b):
-    got = b.open(bypass_csp=True).evaluate("""async () => { const J = await import('./js/jpeg.js'), P = await import('./js/pictures.js'), p = await P.getPicture('fox'), a = J.analyse(p);
+    got = b.open(bypass_csp=True).evaluate("""async () => { const J = await import('./js/jpeg.js'), P = await import('./js/pictures.js'), p = await P.getPicture('tatty'), a = J.analyse(p);
       return [Array.from(p.data), [15, 50, 75, 90].map(q => [q, J.squeeze(a, q).file.length])]; }""")
     image = Image.frombytes("RGBA", (480, 360), bytes(got[0])).convert("RGB")
     for q, size in got[1]:
@@ -121,7 +121,7 @@ def sizes_like_libjpeg(b):
 def all_patterns_give_the_square_back(b):
     page = b.open()
     visit(page, "patterns")
-    for picture in ("list", "landscape", "fox"):
+    for picture in ("list", "landscape", "tatty"):
         choose(page, "patterns", picture)
         set_range(page, "patterns", "count", 64)
         assert out(page, "patterns", "off") == "0.0 out of 255", (picture, out(page, "patterns", "off"))
@@ -138,12 +138,18 @@ def text_matches_the_numbers(b):
     set_range(page, "colour", "by", 1)
     assert out(page, "colour", "kept") == "50%"
     visit(page, "patterns")
-    for spot in ("Eye", "Background"):  # "how early it starts to look right"
+    for spot in ("Eye", "Bib"):  # "how early it starts to look right"
         page.click(f"#patterns .spots button:text-is('{spot}')")
         set_range(page, "patterns", "count", 0)
         first = float(out(page, "patterns", "off").split()[0])
         set_range(page, "patterns", "count", 16)
         assert float(out(page, "patterns", "off").split()[0]) < first * 0.3, (spot, first, out(page, "patterns", "off"))
+    misses = []
+    for spot in ("Sofa", "Eye", "Bib"):  # "the sofa is the exception"
+        page.click(f"#patterns .spots button:text-is('{spot}')")
+        page.wait_for_timeout(150)
+        misses.append(float(out(page, "patterns", "off").split()[0]))
+    assert misses[0] > 2 * misses[1] and misses[0] > 2 * misses[2], misses
     visit(page, "rounding")
     zeros = []
     for q in (90, 50, 30, 5):
@@ -161,7 +167,7 @@ def every_section_works(b):
     page = b.open()
     for s in SECTIONS:
         visit(page, s)
-        for p in ("list", "landscape", "fox"):
+        for p in ("list", "landscape", "tatty"):
             choose(page, s, p)
             for c in page.query_selector_all(f"#{s} canvas"):
                 assert c.evaluate("c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; return c.toDataURL() !== e.toDataURL(); }"), f"{s} drew nothing"
@@ -201,7 +207,7 @@ def chosen_square_is_shared(b):
     page.click("#squares canvas[data-chart=picture]", position={"x": 5, "y": 5})
     page.wait_for_timeout(200)
     assert out(page, "squares", "which") == "1 of 2,700"
-    assert page.eval_on_selector_all("#patterns, #rounding", "l => l.map(s => s.querySelector('select').value).join()") == "fox,fox"
+    assert page.eval_on_selector_all("#patterns, #rounding", "l => l.map(s => s.querySelector('select').value).join()") == "tatty,tatty"
     choose(page, "rounding", "list")
     assert page.eval_on_selector_all("#squares select, #patterns select", "l => l.map(s => s.value).join()") == "list,list"
     page.click("#patterns .spots button:text-is('Paper')")
@@ -256,7 +262,7 @@ def downloads(b):
     visit(page, "damage")
     with page.expect_download() as d:
         page.click("#damage button:text-is('Download .jpg')")
-    assert d.value.suggested_filename == "fox-quality-15.jpg" and Image.open(d.value.path()).size == (480, 360)
+    assert d.value.suggested_filename == "tatty-the-cat-quality-15.jpg" and Image.open(d.value.path()).size == (480, 360)
 
 
 @check

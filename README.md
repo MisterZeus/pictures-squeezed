@@ -43,4 +43,4 @@ It only tries Chrome. Test on a real phone too.
 
 ## Licence
 
-[Mozilla Public License 2.0](LICENSE). The fox photo is in the public domain; its source is in [PLAN.md](PLAN.md).
+[Mozilla Public License 2.0](LICENSE). The cat is Tatty, and the photo of her is this project's own.

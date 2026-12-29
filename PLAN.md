@@ -9,7 +9,7 @@
 | Name | Pictures, Squeezed |
 | Credit | An homage to [Unraveling the JPEG](https://parametric.press/issue-01/unraveling-the-jpeg/) by Omar Shehata, named and linked near the top, in the footer and in section 10 |
 | Encoder | Our own, in JavaScript, from the standard. Baseline, colour at half size, example tables, libjpeg's quality scale |
-| Pictures | One photo, one with writing, one drawn in code. The fox stands in until there's a photo of Tatty the cat |
+| Pictures | One photo, one with writing, one drawn in code. The photo is of Tatty the cat. Her sofa's weave is hard to squeeze, which sections 4 and 5 use |
 | Accent colour | Raspberry. The plan said green, but Sound, Nibbled is already a green |
 | Section 4 | The whole picture builds along with the chosen square, as one square alone meant little |
 | Licence | Mozilla Public License 2.0 |
@@ -38,7 +38,7 @@
 
 ## 3. Technical notes
 
-- **Checked against libjpeg** (through Pillow), 2026-12-29: files are within 2% of its size for the fox, and its pixels are
+- **Checked against libjpeg** (through Pillow), 2026-12-29: files are within 2% of its size for the photo, and its pixels are
   within 6 of ours, and 0.6 on average. FFmpeg opens them all without complaint.
 - **Sections 3 to 5 share one chosen square**, and its picture.
 
@@ -46,7 +46,7 @@
 
 | File | What | By |
 |---|---|---|
-| `fox.qoi` | [Red fox](https://commons.wikimedia.org/wiki/File:Red_fox_furbearing_mammal.jpg), public domain. Copied from Quite OK Formats | Lissa Haggblom, U.S. Fish and Wildlife Service |
+| `tatty.qoi` | Tatty the cat (short for Tatiana). Cropped to 4 by 3 and shrunk from 1536 pixels wide to 480 (Lanczos), which hides the damage from the phone's own JPEG | Her owner |
 | `list.qoi` | A made-up shopping list, in DejaVu Sans | This project |
 
 ## 5. Milestones

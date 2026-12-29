@@ -76,7 +76,7 @@
     <section class="demo" id="damage" data-section="damage">
       <div class="text">
         <h3>1. Spot the damage</h3>
-        <p>To a computer, a picture is a grid of <abbr title="The tiny squares of one colour that make up a picture">pixels</abbr>. Each is three numbers, for how much red, green and blue it has. Stored plainly, this photo takes 518 kB.</p>
+        <p>To a computer, a picture is a grid of <abbr title="The tiny squares of one colour that make up a picture">pixels</abbr>. Each is three numbers, for how much red, green and blue it has. Stored plainly, this photo of Tatty takes 518 kB.</p>
         <p>A <strong>JPEG</strong> makes it many times smaller by throwing things away. How much goes is up to whoever saves it, and programs call that the <em>quality</em>. Slide it down, and watch the size.</p>
         <p>At 90 you'd struggle to tell the two close-ups apart. By 15 there are smudges around the edges and faint squares in the smooth parts. At 1 it's a mess, but you can still tell what it is.</p>
         <p>The rest of this page is about how JPEG chooses what to throw away, and where those squares come from.</p>
@@ -109,7 +109,7 @@
       <div class="text">
         <h3>3. Little squares</h3>
         <p>Next, JPEG cuts the picture into squares of 8 × 8 pixels. From here on, each is squeezed on its own. In a badly squeezed JPEG, these are the squares you can see.</p>
-        <p>Why so small? Because in a little square, not much happens. A patch of sky or blurry background is almost one shade. Even in busy fur, the pixels tend to change gradually, and not at random.</p>
+        <p>Why so small? Because in a little square, not much happens. Tatty's white bib is almost one shade. Even at the sharp edge of her pupil, the pixels on each side are much like their neighbours.</p>
         <p>So 64 separate numbers is a wasteful way to describe one. The next section has a better way.</p>
         <p class="hint">Tap the picture to choose a square, or use the sliders. Your square stays chosen in the next two sections.</p>
         <details class="extra">
@@ -127,8 +127,9 @@
         <p>The first pattern is flat, and sets the overall shade. The next few are broad and soft. Towards the bottom right they get finer and finer.</p>
         <p>Press <em>Build it</em>, and watch your square appear. <em>Adding this</em> is the newest pattern, in just the amount that this square needs. In the big picture, every other square is being built in the same way, each with amounts of its own. <em>Less</em> and <em>More</em> go one pattern at a time.</p>
         <p>Notice how early it starts to look right. The broad patterns do most of the work, and the fine ones often add almost nothing. Choose <em>This square's amounts</em>: most tiles are nearly blank.</p>
+        <p>The sofa is the exception. Its rough weave changes from pixel to pixel, so it needs the fine patterns too. That makes it hard to squeeze.</p>
         <p>So we've swapped 64 numbers for 64 other numbers, which doesn't sound like progress. But now a few of them matter a lot, and the rest hardly at all.</p>
-        <p class="hint">Compare the eye with the background, and with the writing on the shopping list.</p>
+        <p class="hint">Compare the eye with the bib and the sofa, and with the writing on the shopping list.</p>
         <details class="extra">
           <summary>The technical bit</summary>
           <p>This is the <a href="https://en.wikipedia.org/wiki/Discrete_cosine_transform">discrete cosine transform</a>, or DCT. Each pattern is a cosine wave across, multiplied by one down. The amounts are called coefficients.</p>
@@ -146,7 +147,7 @@
         <p>Look at <em>Divide by</em>. The numbers are smaller at the top left, and mostly get bigger towards the bottom right. Fine patterns are rounded roughly, because your eyes are bad at judging them.</p>
         <p>The quality slider changes those numbers, and nothing else. Lower quality divides by more, so more of the answers are 0. A long run of zeros takes hardly any space, and <em>that's</em> why the file is small.</p>
         <p>Now you can see where the squares come from. Each is rounded on its own, so neighbours stop matching at the edges.</p>
-        <p class="hint">Choose <em>What was lost</em> to see everything this JPEG threw away. Plain grey means nothing was. It's mostly edges and fine texture.</p>
+        <p class="hint">Choose <em>What was lost</em> to see everything this JPEG threw away. Plain grey means nothing was. It's mostly edges and fine texture, so the sofa suffers most.</p>
         <details class="extra">
           <summary>The technical bit</summary>
           <p>This step is called quantisation. The numbers to divide by are the standard's example table, scaled by the quality. They're stored in the file, so any program can multiply back. Colour has its own table, with bigger numbers.</p>
@@ -163,8 +164,7 @@
       Made by <a href="https://greeky.org/">Greeky</a>, along with some other
       small tools. The <a href="https://github.com/MisterZeus/pictures-squeezed">source
       code</a> is on GitHub. Inspired by <a href="https://parametric.press/issue-01/unraveling-the-jpeg/">Unraveling the JPEG</a> by Omar Shehata, who had
-      no part in this page. The <a href="https://commons.wikimedia.org/wiki/File:Red_fox_furbearing_mammal.jpg">fox</a> is by
-      Lissa Haggblom, U.S. Fish and Wildlife Service, and is in the public domain.
+      no part in this page. The model is Tatty (short for Tatiana), who had every part in it.
     </p>
   </footer>
 

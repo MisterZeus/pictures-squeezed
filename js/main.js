@@ -11,7 +11,7 @@ const place = [
   { kind: "range", key: "col", label: "Across", min: 0, max: 59, format: v => `${v + 1}` },
   { kind: "range", key: "row", label: "Down", min: 0, max: 44, format: v => `${v + 1}` },
 ];
-const square = { picture: "fox", col: 34, row: 26 };
+const square = { picture: "tatty", col: 34, row: 21 };
 
 const SECTIONS = {
   damage: {
@@ -23,7 +23,7 @@ const SECTIONS = {
       { chart: "close", type: "two", names: ["Original", "JPEG"], label: "The marked part, much larger, before and after" },
     ],
     readout: [["raw", "Plain"], ["jpeg", "As a JPEG"], ["ratio", "Smaller by"]],
-    state: { picture: "fox", quality: 15, x: 0.572, y: 0.594 },
+    state: { picture: "tatty", quality: 15, x: 0.582, y: 0.467 },
   },
   colour: {
     type: ColourSection,
@@ -34,7 +34,7 @@ const SECTIONS = {
       { chart: "planes", type: "small", names: ["Brightness", "Blueness", "Redness"], label: "The three parts that make up the picture" },
     ],
     readout: [["light", "Brightness"], ["colour", "Colour"], ["kept", "Numbers left to store"]],
-    state: { picture: "fox", by: 4, what: "colour" },
+    state: { picture: "tatty", by: 4, what: "colour" },
   },
   squares: {
     type: SquaresSection,

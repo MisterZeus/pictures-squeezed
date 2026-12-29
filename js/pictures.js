@@ -5,7 +5,7 @@
 import { decode } from "./qoi.js";
 
 export const PICTURES = {
-  fox: { label: "Fox", file: "photos/fox.qoi", spots: { Eye: [0.572, 0.594], Whiskers: [0.62, 0.79], Ear: [0.7, 0.2], Background: [0.93, 0.3] } },
+  tatty: { label: "Tatty the cat", file: "photos/tatty.qoi", spots: { Eye: [0.582, 0.467], Whiskers: [0.65, 0.703], Bib: [0.494, 0.806], Sofa: [0.13, 0.392] } },
   list: { label: "Shopping list", file: "photos/list.qoi", spots: { Writing: [0.17, 0.27], Tick: [0.065, 0.26], "Red writing": [0.2, 0.505], Paper: [0.8, 0.4] } },
   landscape: { label: "Drawn landscape", make: () => landscape(480, 360), spots: { Roof: [0.68, 0.53], Sun: [0.19, 0.22], Hills: [0.4, 0.62], Sky: [0.5, 0.09] } },
 };
