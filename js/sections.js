@@ -114,6 +114,8 @@ export class PatternsSection extends SquareDemo {
     const row = document.createElement("div");
     row.className = "canvas-actions";
     this.$(".controls").after(row);
+    const step = by => () => { this.state.count += by; this.sync(); this.changed("count"); };
+    this.less = this.button(row, "Less", step(-1));
     this.play = this.button(row, "Build it", () => {
       if (this.timer) return this.stop();
       this.state.count = 0;
@@ -128,6 +130,7 @@ export class PatternsSection extends SquareDemo {
       this.schedule();
     });
     this.play.className = "main";
+    this.more = this.button(row, "More", step(1));
   }
 
   stop() {
@@ -164,6 +167,8 @@ export class PatternsSection extends SquareDemo {
     });
     ctx.globalAlpha = 1;
     if (count) outline(ctx, (newest & 7) * cell + 2, (newest >> 3) * cell + 2, cell - 4, cell - 4);
+    this.less.disabled = count === 0;
+    this.more.disabled = count === 64;
     this.out("count", `${count} of 64`);
     this.out("amount", count ? minus(Math.round(amounts[newest])) : "None yet");
     this.out("off", `${(light.reduce((sum, v, i) => sum + Math.abs(v - now[i]), 0) / 64).toFixed(1)} out of 255`);

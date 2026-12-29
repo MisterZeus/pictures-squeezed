@@ -225,6 +225,32 @@ def building_plays_and_stops(b):
 
 
 @check
+def less_and_more(b):
+    """One pattern at a time, stopping at both ends, and stopping Build it."""
+    page = b.open(width=320)
+    visit(page, "patterns")
+    press = lambda name: page.click(f"#patterns button:text-is('{name}')")
+    count = lambda: page.wait_for_timeout(100) or int(out(page, "patterns", "count").split()[0])
+    tops = page.eval_on_selector_all("#patterns .canvas-actions:has(.main) button", "l => l.map(e => e.getBoundingClientRect().top)")
+    assert len(tops) == 3 and len(set(tops)) == 1, tops
+    press("More")
+    assert count() == 4 and page.input_value("#patterns input[type=range]") == "4"
+    for want in (3, 2, 1, 0):
+        press("Less")
+        assert count() == want
+    assert page.is_disabled("#patterns button:text-is('Less')")
+    set_range(page, "patterns", "count", 63)
+    press("More")
+    assert count() == 64 and page.is_disabled("#patterns button:text-is('More')")
+    press("Build it")
+    page.wait_for_timeout(700)
+    press("More")
+    at = count()
+    page.wait_for_timeout(500)
+    assert count() == at < 10 and page.locator("#patterns button:text-is('Build it')").count() == 1
+
+
+@check
 def downloads(b):
     page = b.open()
     visit(page, "damage")

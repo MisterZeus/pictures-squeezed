@@ -113,6 +113,7 @@ canvas { width: 100%; display: block; touch-action: pan-y; }
   padding: 0.35rem 0.9rem; font: inherit; font-size: 0.85rem; color: var(--fg);
   background: none; border: 1px solid var(--control-border); border-radius: 999px; cursor: pointer;
 }
+.canvas-actions:has(.main) button { font-size: 0.95rem; padding: 0.5rem 1.3rem; touch-action: manipulation; }  /* quick taps mustn't zoom the page */
 .canvas-actions button.main { font-size: 0.95rem; font-weight: 600; padding: 0.5rem 1.3rem; }
 .versions button:hover, .canvas-actions button:hover, .readout button:hover { border-color: var(--fg); }
 button:disabled { opacity: 0.5; cursor: default; }
