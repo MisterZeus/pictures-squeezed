@@ -13,6 +13,7 @@ import functools
 import http.server
 import io
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -24,7 +25,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SECTIONS = ("damage", "colour", "squares", "patterns", "rounding", "packing", "cost", "writing", "again", "broken")
+SECTIONS = ("damage", "colour", "squares", "patterns", "rounding", "packing", "cost", "writing", "again", "broken", "against", "hear", "own")
 CHECKS = []
 
 
@@ -268,6 +269,120 @@ def costs_as_the_text_says(b):
     assert out(page, "writing", "jpeg") == "22.4 kB" and round((ROOT / "photos/list.qoi").stat().st_size / 1000, 1) == 19.9
 
 
+@check
+def png_and_qoi_are_real(b):
+    """Pillow must open our PNG files, and our own code our PNG and QOI files, with every pixel as it was. And the text's sizes must hold."""
+    got = b.open(bypass_csp=True).evaluate("""async () => {
+      const J = await import('./js/jpeg.js'), P = await import('./js/pictures.js'), N = await import('./js/png.js'), Q = await import('./js/qoi.js'), out = {};
+      const text = list => { let t = ''; for (let i = 0; i < list.length; i += 9999) t += String.fromCharCode(...list.subarray(i, i + 9999)); return btoa(t); };
+      for (const name in P.PICTURES) { const p = { ...await P.getPicture(name), channels: 3 }, png = await N.encode(p), qoi = Q.encode(p).file, a = J.analyse(p);
+        const same = [await N.decode(png), Q.decode(qoi)].every(q => q.data.every((v, i) => v === p.data[i]));
+        out[name] = { png: text(png), data: text(p.data), same, sizes: [png.length, qoi.length, J.squeeze(a, 75).file.length, J.squeeze(a, 30).file.length] }; }
+      return out; }""")
+    for name, g in got.items():
+        assert g["same"] and Image.open(io.BytesIO(base64.b64decode(g["png"]))).convert("RGBA").tobytes() == base64.b64decode(g["data"]), name
+    size = {k: v["sizes"] for k, v in got.items()}
+    assert 390e3 < size["tatty"][0] < 4e5 and 51.5e3 < size["tatty"][2] < 52.5e3 and 7.5 < size["tatty"][0] / size["tatty"][2] < 8, size
+    assert 0.93 < size["list"][0] / size["list"][2] < 1.07 and size["landscape"][0] < size["landscape"][3], size
+    assert all(s[1] > s[0] for s in size.values()), size
+
+
+@check
+def overlap_hides_the_joins(b):
+    got = b.open(bypass_csp=True).evaluate("""async () => { const S = await import('./js/sound.js'), x = S.tune(), out = [], N = S.PIECE;
+      for (const step of [1e-6, 0.05, 0.2, 0.8]) for (const overlap of [false, true]) { const { sound: y, zeros } = S.squeezeSound(x, step, overlap); let joins = 0, rest = 0, off = 0;
+        for (let i = 1; i < x.length; i++) { const d = Math.abs(y[i] - y[i - 1] - x[i] + x[i - 1]); if (i % N) rest += d; else joins += d; off = Math.max(off, Math.abs(y[i] - x[i])); }
+        out.push([step, overlap, joins / (x.length / N - 1), rest / (x.length - x.length / N), off, zeros, Math.max(...y.map(Math.abs))]); }
+      return [out, S.RATE / N]; }""")
+    assert 62 <= got[1] < 63
+    for step, overlap, joins, rest, off, zeros, peak in got[0]:
+        if step < 1e-5:
+            assert off < 1e-4, "rounding to almost nothing must give the sound back"
+        else:
+            assert joins > 5 * rest if not overlap else joins < 2 * rest, (step, overlap, joins, rest)
+            assert peak < 1.2
+
+
+@check
+def sound_plays_and_stops(b):
+    page = b.open()
+    visit(page, "hear")
+    page.click("#hear button:text-is('Play')")
+    page.wait_for_timeout(300)
+    page.click("#hear button:text-is('Overlapping')")
+    set_range(page, "hear", "rough", 4)
+    page.wait_for_timeout(200)
+    assert page.locator("#hear button:text-is('Stop')").count() == 1
+    page.click("#hear button:text-is('Stop')")
+    assert page.locator("#hear button:text-is('Play')").count() == 1
+    page.click("#hear button:text-is('Play')")
+    page.wait_for_function("() => [...document.querySelectorAll('#hear .again button')].some(e => e.textContent === 'Play')", timeout=8000)
+
+
+def give(page, name, data):
+    page.set_input_files("#own input[type=file]", {"name": name, "mimeType": "application/octet-stream", "buffer": data})
+    page.wait_for_function("() => !document.querySelector('#own .note').textContent.startsWith('Opening') && ![...document.querySelectorAll('#own dd')].some(e => e.textContent === '\\u2026')", timeout=20000)
+    page.wait_for_timeout(200)
+
+
+def note(page):
+    return page.text_content("#own .note")
+
+
+def picture_file(w, h, kind, mode="RGB"):
+    image = Image.frombytes(mode, (w, h), bytes((x * 5 + y * (3 + k)) % 256 for y in range(h) for x in range(w) for k in range(len(mode))))
+    file = io.BytesIO()
+    image.save(file, kind)
+    return file.getvalue()
+
+
+@check
+def own_pictures(b):
+    page = b.open()
+    visit(page, "own")
+    page.wait_for_function("() => document.querySelector('#own [data-out=jpeg]').textContent.length > 3")
+    assert note(page) == "Your pictures stay on this device. They're never uploaded or kept."
+    give(page, "My <b>cat</b>.png", picture_file(301, 77, "PNG"))
+    assert "read exactly" in note(page) and note(page).endswith("They're never uploaded or kept.") and out(page, "own", "shape") == "301 × 77", note(page)
+    with page.expect_download() as d:
+        page.click("#own button:text-is('Download .jpg')")
+    assert d.value.suggested_filename == "My bcatb-quality-60.jpg" and Image.open(d.value.path()).size == (301, 77), d.value.suggested_filename
+    give(page, "clear.png", picture_file(60, 200, "PNG", "RGBA"))
+    assert out(page, "own", "shape") == "60 × 200"
+    give(page, "tiny.png", picture_file(3, 2, "PNG"))
+    assert out(page, "own", "shape") == "3 × 2"
+    give(page, "photo.jpg", picture_file(640, 480, "JPEG"))
+    assert "Your browser opened" in note(page)
+    give(page, "big.jpg", picture_file(2400, 1600, "JPEG"))
+    assert "shrunk to 2,121 by 1,414" in note(page), note(page)
+    for q in (10, 90, 40):  # faster than it can keep up with: the last must win
+        page.eval_on_selector("#own input[id^=ctl-quality]", "(e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }", str(q))
+    page.wait_for_timeout(4000)
+    with page.expect_download() as d:
+        page.click("#own button:text-is('Download .jpg')")
+    assert d.value.suggested_filename == "big-quality-40.jpg"
+    for view in ("Original", "What was lost", "The JPEG"):
+        page.click(f"#own button:text-is('{view}')")
+        page.wait_for_timeout(200)
+    page.set_input_files("#own input[type=file]", {"name": "no.png", "mimeType": "image/png", "buffer": b"\x89PNG" + bytes(50)})
+    page.wait_for_timeout(400)
+    assert "couldn't be opened" in note(page)
+    page.click("#own .actions button:text-is('Reset')")
+    page.wait_for_timeout(500)
+    assert page.eval_on_selector("#own select", "e => e.value") == "tatty"
+    b.errors.clear()  # broken files are meant to be mentioned there
+
+
+@check
+def altered_pixels_are_noticed(b):
+    page = b.open()
+    page.evaluate("""() => { const real = CanvasRenderingContext2D.prototype.getImageData;
+      CanvasRenderingContext2D.prototype.getImageData = function (...a) { const d = real.apply(this, a); for (let i = 0; i < d.data.length; i += 404) d.data[i] ^= 1; return d; }; }""")
+    visit(page, "own")
+    give(page, "a.jpg", picture_file(80, 60, "JPEG"))
+    assert "slightly changes the pixels" in note(page), note(page)
+
+
 # --- the page ---------------------------------------------------------------------
 
 @check
@@ -275,7 +390,7 @@ def every_section_works(b):
     page = b.open()
     for s in SECTIONS:
         visit(page, s)
-        for p in ("list", "landscape", "tatty"):
+        for p in ("list", "landscape", "tatty") if s != "hear" else ():
             choose(page, s, p)
             for c in page.query_selector_all(f"#{s} canvas"):
                 assert c.evaluate("c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; return c.toDataURL() !== e.toDataURL(); }"), f"{s} drew nothing"
@@ -293,7 +408,7 @@ def everything_does_something(b):
             button = page.locator(f"#{s} .versions button, #{s} .spots button").nth(n)
             page.click(f"#{s} .actions button:text-is('Reset')")
             page.wait_for_timeout(120)
-            if button.get_attribute("aria-pressed") == "true" or button.text_content() in ("Eye", "Red writing") or (s == "again" and button.text_content() == "Moved each time"):
+            if button.get_attribute("aria-pressed") == "true" or button.text_content() in ("Eye", "Red writing") or (s == "again" and button.text_content() == "Moved each time") or button.text_content() == "Choose a picture":
                 continue
             before = page.evaluate(look, s)
             button.click()
@@ -387,7 +502,7 @@ def fits_the_screen(b):
 def nothing_jumps(b):
     """Moving a slider, or stepping, must not change a section's height."""
     page, moved = b.open(), []
-    for s, key, values in (("damage", "quality", (1, 50, 100)), ("colour", "by", range(5)), ("squares", "col", (0, 20, 59)), ("patterns", "count", (0, 1, 64)), ("rounding", "quality", (1, 50, 100)), ("packing", "quality", (1, 50, 100)), ("cost", "quality", (1, 50, 100)), ("writing", "quality", (1, 50, 100)), ("again", "quality", (1, 50, 100)), ("broken", "at", (0, 300, 689))):
+    for s, key, values in (("damage", "quality", (1, 50, 100)), ("colour", "by", range(5)), ("squares", "col", (0, 20, 59)), ("patterns", "count", (0, 1, 64)), ("rounding", "quality", (1, 50, 100)), ("packing", "quality", (1, 50, 100)), ("cost", "quality", (1, 50, 100)), ("writing", "quality", (1, 50, 100)), ("again", "quality", (1, 50, 100)), ("broken", "at", (0, 300, 689)), ("against", "quality", (1, 50, 100)), ("hear", "rough", range(5)), ("own", "quality", (1, 50, 100))):
         visit(page, s)
         tall = set()
         for v in values:
@@ -404,7 +519,7 @@ def links_and_modules(b):
     broken = page.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].filter(a => !document.querySelector(a.getAttribute('href'))).map(a => a.href)")
     assert not broken, broken
     html = (ROOT / "index.html").read_text()
-    missing = [f.name for f in (ROOT / "js").glob("*.js") if f.name not in html]
+    missing = [f.name for f in (ROOT / "js").glob("*.js") if f.name not in html and f.name != "own-worker.js"]
     assert not missing, f"no modulepreload for {missing}"
 
 

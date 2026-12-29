@@ -4,6 +4,7 @@
 import { initAbbrTips } from "./abbr-tips.js";
 import { keepPlace } from "./address.js";
 import { initHero } from "./hero.js";
+import { AgainstSection, HearSection, OwnSection, ROUGH } from "./last-sections.js";
 import { AgainSection, BrokenSection, CostSection, PackingSection, WritingSection } from "./more-sections.js";
 import { ColourSection, DamageSection, PatternsSection, RoundingSection, SquaresSection } from "./sections.js";
 
@@ -133,6 +134,41 @@ const SECTIONS = {
     ],
     readout: [["bit", "Bit flipped"], ["changed", "Picture changed"], ["file", "File"]],
     state: { picture: "tatty", quality: 50, marks: false, at: 160, bit: 1 },
+  },
+  against: {
+    type: AgainstSection,
+    layout: [
+      { chart: "picture", label: "The chosen picture" },
+      { controls: [quality] },
+      { chart: "bars", type: "against", label: "The size of each picture as a QOI, a PNG and a JPEG", caption: "The size of each file. Each picture's bars have their own scale." },
+    ],
+    readout: [["raw", "Plain"], ["qoi", "As a QOI"], ["png", "As a PNG"], ["jpeg", "As a JPEG"]],
+    state: { picture: "tatty", quality: 75 },
+  },
+  hear: {
+    type: HearSection,
+    layout: [
+      { buttons: { original: "Original", pieces: "In pieces", overlap: "Overlapping" }, key: "how" },
+      { html: `<div class="canvas-actions again"></div>` },
+      { controls: [
+        { kind: "range", key: "rough", label: "Rounding", min: 0, max: 4, format: v => ROUGH[v] },
+        { kind: "range", key: "join", label: "Join", min: 1, max: 249, format: v => `${v}` }] },
+      { chart: "wave", type: "graph", label: "A close-up of the sound wave around a join, before and after", caption: "A close-up of one join, marked by the dotted line. Dashed is the original, and the solid line is what comes out." },
+    ],
+    readout: [["step", "Step added at joins"], ["pieces", "Zeros, in pieces"], ["overlap", "Zeros, overlapping"]],
+    state: { how: "pieces", rough: 2, join: 68 },
+  },
+  own: {
+    type: OwnSection,
+    layout: [
+      { html: `<div class="canvas-actions again"></div>` },
+      { chart: "picture", type: "own", label: "Your picture, with a small part marked" },
+      { buttons: { jpeg: "The JPEG", original: "Original", lost: "What was lost" }, key: "view" },
+      { controls: [quality, { kind: "toggle", key: "full", label: "Full colour" }] },
+      { chart: "close", type: "two", names: ["Original", "JPEG"], label: "The marked part, much larger, before and after" },
+    ],
+    readout: [["shape", "Pixels"], ["before", "Your file"], ["raw", "Plain"], ["jpeg", "As a JPEG"], ["ratio", "Smaller by"], ["change", "Average change"]],
+    state: { picture: "tatty", view: "jpeg", quality: 60, full: false, x: 0.582, y: 0.467 },
   },
 };
 

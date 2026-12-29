@@ -6,7 +6,7 @@ by Omar Shehata, which takes a finished JPEG apart. This page starts with a pict
 Sibling to [Quite OK Formats](https://github.com/MisterZeus/quite-ok-formats) and
 [Sound, Squeezed](https://github.com/MisterZeus/sound-squeezed).
 
-Sections 1 to 10 are built. Comparisons and the reader's own pictures come next: see [PLAN.md](PLAN.md).
+All 13 sections are built: how JPEG works, how it goes wrong, and comparisons, with the reader's own pictures. See [PLAN.md](PLAN.md).
 
 No build step. ES modules need HTTP, so to run it locally:
 
@@ -23,8 +23,11 @@ python3 -m http.server
 | `js/jpeg.js` | JPEG: the encoder, a decoder for its files, and the way back to a picture. No DOM, no dependencies |
 | `js/sections.js` | Sections 1 to 5 |
 | `js/more-sections.js` | Sections 6 to 10: packing, costs, writing, saving again, and damage |
+| `js/last-sections.js`, `js/own-worker.js` | Sections 11 to 13: against PNG and QOI, sound, and the reader's own picture |
+| `js/sound.js` | A tune, squeezed in pieces and with overlap |
 | `js/picture-demo.js` | Shared by all sections: loading, layout, taps |
-| `js/pictures.js`, `js/qoi.js` | The pictures: drawn in code, or opened from `photos/` |
+| `js/pictures.js` | The pictures: drawn in code, or opened from `photos/` |
+| `js/qoi.js`, `js/png.js` | QOI and PNG, from Quite OK Formats |
 | `js/charts.js` | Drawing helpers |
 | `js/hero.js` | The landscape in the header |
 | `js/demo.js`, `js/controls.js`, `js/address.js`, `js/abbr-tips.js`, `js/csp-report.js` | Shared with the sibling projects |

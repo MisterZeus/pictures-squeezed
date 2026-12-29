@@ -7,17 +7,22 @@ import { PICTURES } from "./pictures.js";
 
 export const share = v => (v > 0.995 && v < 1 ? "over 99%" : `${Math.round(v * 100)}%`);
 
+/** Save a JPEG as a file. */
+export function save(file, name) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([file], { type: "image/jpeg" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
 /** 1. Spot the damage. */
 export class DamageSection extends PictureDemo {
   ready() {
     this.onPoint("picture");
     this.button(this.$(".readout .actions"), "Download .jpg", () => {
       if (!this.file) return;
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([this.file], { type: "image/jpeg" }));
-      link.download = `${PICTURES[this.state.picture].label.toLowerCase().replaceAll(" ", "-")}-quality-${this.state.quality}.jpg`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      save(this.file, `${PICTURES[this.state.picture].label.toLowerCase().replaceAll(" ", "-")}-quality-${this.state.quality}.jpg`);
     });
   }
 

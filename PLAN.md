@@ -1,6 +1,6 @@
 # Pictures, Squeezed: Project Plan
 
-> Status: milestones 1 and 2 (sections 1 to 10) built, 2026-12-29. Not listed on greeky.org yet.
+> Status: all 13 sections built, 2026-12-29. Not listed on greeky.org yet.
 
 ## 1. Decisions
 
@@ -32,9 +32,11 @@
 9. **Save it again and again.** In the same place it settles after about ten. Moved each time, it never does.
 10. **Damaged files.** With a second link to Unraveling the JPEG, where you can edit the numbers by hand.
 
-### Part 3: comparisons
+### Part 3: beyond this page's photos
 
-11. **JPEG against PNG and QOI.** 12. **Pictures and sound** (what it shares with Opus). 13. **Try your own picture.**
+11. **JPEG against PNG and QOI.** Great for the photo, pointless for the drawings.
+12. **Squares you can hear.** A tune cut into pieces, as JPEG does, buzzes at the joins. Overlapping them, as Opus does, fixes it.
+13. **Try your own picture.**
 
 ## 3. Technical notes
 
@@ -44,6 +46,9 @@
   or a hundred. Moved by 1 to 15 pixels each time, 11 after five, 14 after ten and 54 after a hundred. libjpeg does the same, to within 2%.
 - **Damage** (section 10) is one flipped bit, never in the headers. Codes that mean nothing count as zeros, as in libjpeg.
   With restart markers after each row of 16 pixels, damage stays under 6% of the picture, for about 0.1% more bytes.
+- **The sound** (section 12) is worked out in code at 16 kHz, in pieces of 256 samples. In pieces it's a DCT, and overlapping it's
+  an MDCT with a sine window, rounded to the same steps. At *Medium* the average step at a join falls from 7.4% to under 1%.
+- **The reader's pictures** are limited to 3 million pixels, and squeezed on another thread. Nothing is kept or sent.
 - **`squeeze` can report each piece that it packs** (`tell`), which sections 6, 7 and 10 use.
 - **Sections 3 to 7 share one chosen square**, and its picture.
 
@@ -59,6 +64,6 @@
 | # | Milestone | State |
 |---|---|---|
 | 1 | The encoder, and sections 1 to 5 | Published. Quality sliders are smooth in Firefox on a phone |
-| 2 | Sections 6 to 10 | Built, to be tried in Firefox on a phone |
-| 3 | Sections 11 to 13 | |
+| 2 | Sections 6 to 10 | Published |
+| 3 | Sections 11 to 13 | Published, to be tried in Firefox on a phone |
 | 4 | Full review, link-preview image, `llms.txt`, and an entry on greeky.org | |

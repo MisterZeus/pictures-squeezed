@@ -6,7 +6,8 @@ decisions and milestones, and record new decisions there. [README.md](README.md)
 - No build step. Serve the folder (`python3 -m http.server`); ES modules don't load from `file://`.
 - Style, controls and conventions follow MisterZeus/quite-ok-formats. Keep `abbr-tips.js`, `address.js`, `csp-report.js`, `controls.js` and `demo.js` in step with it.
 - It's an homage to Unraveling the JPEG, not a rival. Keep the credit near the top, in the footer and in the README. Don't copy its words, code or pictures.
-- Never read a picture back from a canvas: some browsers alter it. Photos are QOI files.
+- Never read a picture back from a canvas: some browsers alter it. Photos are QOI files. Section 13 has to for the reader's own, so it checks, and says so.
+- `qoi.js` and `png.js` are Quite OK Formats' own. Keep them in step.
 - Every number comes from `js/jpeg.js`, which makes real files. If a demo simplifies something, the text must say so.
 - Main text in plain English; real terms and links go in "The technical bit". British spelling, short sentences.
 - Say "square", "pattern" and "amount" in the main text, not block, basis function and coefficient.

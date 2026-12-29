@@ -11,7 +11,17 @@ import { getPicture, PICTURES } from "./pictures.js";
 const GETTING = "Getting the picture…", LOST = "The picture didn't arrive. Check your connection, then choose it again.";
 const cache = new Map();
 
-export const size = v => (v < 1e4 ? `${v.toLocaleString("en-GB")} bytes` : `${(v / 1000).toFixed(v < 1e5 ? 1 : 0)} kB`);
+export const size = v => (v < 1e4 ? `${v.toLocaleString("en-GB")} bytes` : `${(v / 1000).toFixed(v < 1e5 ? 1 : 0)} kB`.replace(/^(\d+)(\d{3}) kB$/, (_, a, b) => `${a}.${b[0]} MB`));
+
+/** A picture, ready to use. Each is made ready once, and shared by every section. */
+export function getMade(name) {
+  if (!cache.has(name)) {
+    const job = getPicture(name).then(picture => ({ name, picture, image: bitmap(picture), analysis: analyse(picture) }));
+    job.catch(() => cache.delete(name));
+    cache.set(name, job);
+  }
+  return cache.get(name);
+}
 
 export class PictureDemo extends Demo {
   build(stage) {
@@ -28,12 +38,14 @@ export class PictureDemo extends Demo {
       <p class="note" role="status"></p>
       <div class="readout"><dl>${readout.map(([key, label]) => `<dt>${label}</dt><dd data-out="${key}"></dd>`).join("")}</dl><div class="actions"></div></div>`;
     const choose = { kind: "select", key: "picture", label: "Picture", options: Object.entries(PICTURES).map(([k, p]) => [k, p.label]) };
-    this.buildControls([choose, ...layout.find(part => part.controls).controls]);
+    this.buildControls([...(this.state.picture ? [choose] : []), ...layout.find(part => part.controls).controls]);
     this.buildReset();
     this.choices = [...stage.querySelectorAll("[data-key]")];
     for (const b of this.choices) b.addEventListener("click", () => { this.state[b.dataset.key] = b.dataset.value; this.changed(b.dataset.key); });
     this.ready();
   }
+
+  fetchMade(name) { return getMade(name); }
 
   /** The page parts are in place: listen for taps and add buttons here. */
   ready() {}
@@ -61,13 +73,7 @@ export class PictureDemo extends Demo {
     if (this.made?.name !== name) {
       const note = this.$(".note"), wait = setTimeout(() => (note.textContent = GETTING), 300);
       try {
-        // Each picture is made ready once, and shared by every section.
-        if (!cache.has(name)) {
-          const job = getPicture(name).then(picture => ({ name, picture, image: bitmap(picture), analysis: analyse(picture) }));
-          job.catch(() => cache.delete(name));
-          cache.set(name, job);
-        }
-        const made = await cache.get(name);
+        const made = await this.fetchMade(name);
         if (this.state.picture !== name) return;  // the reader has moved on
         this.made = made;
         note.textContent = "";
