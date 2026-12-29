@@ -30,7 +30,7 @@
 
 8. **Fuzzy writing.** Ripples, smeared colour, and a perfect file that's smaller.
 9. **Save it again and again.** In the same place it settles after about ten. Moved each time, it never does.
-10. **Damaged files.** With a second link to Unraveling the JPEG, where you can edit the numbers by hand.
+10. **Damaged files.** With a second link to Unraveling the JPEG, where you can edit the numbers by hand, and one to its author's [JPEG Sandbox](https://omarshehata.github.io/jpeg-sandbox/).
 
 ### Part 3: beyond this page's photos
 
