@@ -96,18 +96,22 @@ const half = new Float32Array(64);  // halfway there: done across, but not yet d
 
 /** The amount of each of the 64 patterns in a square of 64 numbers, starting at `from` in a plane. */
 export function amountsOf(plane, w, from, out = new Float32Array(64), to = 0) {
+  // Even waves are the same both ways round, and odd ones are upside down. So numbers opposite each other can be
+  // added (or taken away) first, which halves the multiplying.
   for (let y = 0; y < 8; y++) {
+    const at = from + y * w;
+    const a = plane[at] - 128, b = plane[at + 1] - 128, c = plane[at + 2] - 128, d = plane[at + 3] - 128;
+    const e = plane[at + 4] - 128, f = plane[at + 5] - 128, g = plane[at + 6] - 128, h = plane[at + 7] - 128;
     for (let u = 0; u < 8; u++) {
-      let sum = 0;
-      for (let x = 0; x < 8; x++) sum += (plane[from + y * w + x] - 128) * WAVE[u * 8 + x];
-      half[y * 8 + u] = sum;
+      const k = u * 8, s = u & 1 ? -1 : 1;
+      half[y * 8 + u] = (a + s * h) * WAVE[k] + (b + s * g) * WAVE[k + 1] + (c + s * f) * WAVE[k + 2] + (d + s * e) * WAVE[k + 3];
     }
   }
-  for (let v = 0; v < 8; v++) {
-    for (let u = 0; u < 8; u++) {
-      let sum = 0;
-      for (let y = 0; y < 8; y++) sum += half[y * 8 + u] * WAVE[v * 8 + y];
-      out[to + v * 8 + u] = sum;
+  for (let u = 0; u < 8; u++) {
+    const a = half[u], b = half[8 + u], c = half[16 + u], d = half[24 + u], e = half[32 + u], f = half[40 + u], g = half[48 + u], h = half[56 + u];
+    for (let v = 0; v < 8; v++) {
+      const k = v * 8, s = v & 1 ? -1 : 1;
+      out[to + k + u] = (a + s * h) * WAVE[k] + (b + s * g) * WAVE[k + 1] + (c + s * f) * WAVE[k + 2] + (d + s * e) * WAVE[k + 3];
     }
   }
   return out;
@@ -159,11 +163,11 @@ export function divisors(quality) {
 /**
  * Round the amounts and make the file: { file, divide, rounded, start }. `rounded` has a list for each plane, and `start`
  * is where the packed numbers begin in the file. With `restart`, a marker after each row of squares lets a damaged file
- * recover. `tell` hears about each piece: (plane, where its square starts, place in the zigzag of the first number it covers,
+ * recover. Without `pack`, it stops after rounding, and makes no file. `tell` hears about each piece: (plane, where its square starts, place in the zigzag of the first number it covers,
  * how many zeros it skips, the value, the code, bits in the code, bits for the value, the byte it begins in).
  * A value of null means that the rest are all zero.
  */
-export function squeeze({ w, h, halved, planes }, quality, { restart = false, tell } = {}) {
+export function squeeze({ w, h, halved, planes }, quality, { restart = false, pack = true, tell } = {}) {
   const divide = divisors(quality);
   const rounded = planes.map(({ amounts }, k) => {
     const by = divide[k ? 1 : 0], out = new Int16Array(amounts.length);
@@ -171,6 +175,7 @@ export function squeeze({ w, h, halved, planes }, quality, { restart = false, te
     for (let i = 0; i < out.length; i++) { const v = amounts[i] / by[i & 63]; out[i] = Math.max(-1023, Math.min(1023, v < 0 ? -Math.floor(0.5 - v) : Math.floor(v + 0.5))); }
     return out;
   });
+  if (!pack) return { divide, rounded };
 
   let out = new Uint8Array(4096 + w * h), p = 0;
   const part = (marker, bytes) => { out.set([0xff, marker, (bytes.length + 2) >> 8, (bytes.length + 2) & 255, ...bytes], p); p += bytes.length + 4; };

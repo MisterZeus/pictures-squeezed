@@ -143,7 +143,7 @@ export class AgainSection extends DamageSection {
       const next = () => {
         this.save();
         this.draw();
-        this.timer = this.run.history.length > MOST ? this.stop() : setTimeout(next, 30);
+        this.timer = this.run.history.length > MOST ? this.stop() : setTimeout(next, 4);
       };
       this.timer = setTimeout(next);
     });
@@ -173,7 +173,7 @@ export class AgainSection extends DamageSection {
       for (let y = 0, i = 0; y < h; y++) for (let x = 0, row = (y + by + h) % h * w; x < w; x++, i++) to[row + (x + by + w) % w] = from[i];
       return { w, h, data };
     };
-    const analysis = analyse(by ? move(run.picture, by) : run.picture), after = rebuild(analysis, squeeze(analysis, quality));
+    const analysis = analyse(by ? move(run.picture, by) : run.picture), after = rebuild(analysis, squeeze(analysis, quality, { pack: false }));  // packing loses nothing, so it can be left out
     run.picture = by ? move(after, -by) : after;
     let sum = 0;
     for (let i = 0; i < picture.data.length; i++) sum += Math.abs(picture.data[i] - run.picture.data[i]);
