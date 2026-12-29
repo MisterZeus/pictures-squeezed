@@ -24,7 +24,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SECTIONS = ("damage", "colour", "squares", "patterns", "rounding")
+SECTIONS = ("damage", "colour", "squares", "patterns", "rounding", "packing", "cost", "writing", "again", "broken")
 CHECKS = []
 
 
@@ -160,6 +160,113 @@ def text_matches_the_numbers(b):
     assert loss[0] < loss[2] and loss[1] < loss[3] and loss[4:] == [2, 0], loss
 
 
+@check
+def files_open_again(b):
+    """Our own decoder must get back exactly the numbers that were packed, and cope with any damage."""
+    got = b.open(bypass_csp=True).evaluate("""async () => {
+      const J = await import('./js/jpeg.js'), P = await import('./js/pictures.js'), bad = [];
+      for (const name in P.PICTURES) for (const halved of [true, false]) for (const restart of [true, false]) for (const q of [1, 50, 100]) {
+        const s = J.squeeze(J.analyse(await P.getPicture(name), halved), q, { restart }), [, back] = J.open(s.file);
+        if (s.rounded.some((list, k) => list.some((v, i) => v !== back.rounded[k][i]))) bad.push([name, halved, restart, q]);
+      }
+      const { file, start } = J.squeeze(J.analyse(await P.getPicture('tatty')), 50, { restart: true });
+      for (let i = 0; i < 150; i++) { const f = file.slice(); for (let k = 0; k <= i % 5; k++) f[start + (i * 7919 + k * 104729) % (file.length - start)] ^= 1 << (i % 8); J.open(f); }
+      return bad; }""")
+    assert not got, got
+
+
+@check
+def damage_as_the_text_says(b):
+    page = b.open()
+    visit(page, "broken")
+    assert out(page, "broken", "bit").endswith("of 271,896"), out(page, "broken", "bit")
+    changed = lambda: float(out(page, "broken", "changed").replace("Under ", "").strip("%"))
+    assert changed() > 50, changed()
+    small = 0
+    for _ in range(12):
+        page.click("#broken button:text-is('Next bit')")
+        page.wait_for_timeout(120)
+        small += changed() <= 1
+    assert 2 <= small <= 10, small
+    before = float(out(page, "broken", "file").split()[0])
+    page.check("#broken input[type=checkbox]")
+    page.wait_for_timeout(200)
+    assert float(out(page, "broken", "file").split()[0]) < before * 1.01
+    for at in range(0, 690, 60):
+        set_range(page, "broken", "at", at)
+        assert changed() < 6, (at, changed())
+
+
+@check
+def saving_as_the_text_says(b):
+    page = b.open()
+    visit(page, "again")
+    end = {}
+    for how in ("Same place", "Moved each time"):
+        page.click(f"#again button:text-is('{how}')")
+        for n in (10, 100):
+            page.wait_for_timeout(100)
+            if n == 10:
+                while int(out(page, "again", "saves")) < 10:
+                    page.click("#again button:text-is('Save once more')")
+                    page.wait_for_timeout(80)
+            else:
+                page.click("#again button:text-is('Save 100 times')")
+                page.wait_for_function("() => document.querySelector('#again [data-out=saves]').textContent === '100'", timeout=60000)
+            end[how[:5], n] = float(out(page, "again", "change").split()[0])
+    assert abs(end["Same ", 100] - end["Same ", 10]) < 0.2 and end["Moved", 100] > 40 and end["Moved", 100] > 3 * end["Moved", 10], end
+    assert page.is_disabled("#again button:text-is('Save once more')")
+    page.click("#again button:text-is('Save 100 times')")
+    page.wait_for_timeout(600)
+    page.click("#again button:text-is('Stop')")
+    at = out(page, "again", "saves")
+    page.wait_for_timeout(300)
+    assert 0 < int(at) < 100 and out(page, "again", "saves") == at
+
+
+@check
+def packing_adds_up(b):
+    page = b.open()
+    visit(page, "packing")
+    for spot in ("Eye", "Bib", "Sofa"):
+        page.click(f"#packing .spots button:text-is('{spot}')")
+        page.wait_for_timeout(200)
+        bits = page.eval_on_selector("#packing .bits", "e => e.textContent.length")
+        assert out(page, "packing", "packed").startswith(f"{bits} bits"), (spot, bits, out(page, "packing", "packed"))
+        seen, last = [], int(out(page, "packing", "piece").split()[-1])
+        for i in range(last):
+            seen.append(page.text_content("#packing .meanings"))
+            if i < last - 1:
+                page.click("#packing .steps button:text-is('Next')")
+                page.wait_for_timeout(30)
+        assert "square before it" in seen[0] and "All the rest are 0" in seen[-1] and page.is_disabled("#packing .steps button:text-is('Next')"), seen
+        for s in seen[1:]:
+            assert not s.startswith("00") or s.strip()[:2] != "00" or "No zeros, then a number of 1 bit" in s, s
+    page.locator("#packing .bits i").nth(2).click()
+    page.wait_for_timeout(100)
+    assert out(page, "packing", "piece").startswith("3 of")
+
+
+@check
+def costs_as_the_text_says(b):
+    page = b.open()
+    visit(page, "cost")
+    share = lambda name: int(out(page, "cost", name).split("(")[1].strip("%)"))
+    assert 88 <= share("light") <= 93, share("light")
+    cost = {}
+    for spot in ("Sofa", "Bib"):
+        page.click(f"#cost .spots button:text-is('{spot}')")
+        page.wait_for_timeout(200)
+        cost[spot] = float(out(page, "cost", "here").split()[0])
+    assert 2.5 < cost["Sofa"] / cost["Bib"] < 3.5, cost
+    visit(page, "rounding")
+    set_range(page, "rounding", "quality", 30)
+    assert 518.4 / 2 / float(out(page, "rounding", "jpeg").split()[0]) > 10
+    visit(page, "writing")
+    set_range(page, "writing", "quality", 90)
+    assert out(page, "writing", "jpeg") == "22.4 kB" and round((ROOT / "photos/list.qoi").stat().st_size / 1000, 1) == 19.9
+
+
 # --- the page ---------------------------------------------------------------------
 
 @check
@@ -185,7 +292,7 @@ def everything_does_something(b):
             button = page.locator(f"#{s} .versions button, #{s} .spots button").nth(n)
             page.click(f"#{s} .actions button:text-is('Reset')")
             page.wait_for_timeout(120)
-            if button.get_attribute("aria-pressed") == "true" or button.text_content() == "Eye":
+            if button.get_attribute("aria-pressed") == "true" or button.text_content() in ("Eye", "Red writing") or (s == "again" and button.text_content() == "Moved each time"):
                 continue
             before = page.evaluate(look, s)
             button.click()
@@ -279,7 +386,7 @@ def fits_the_screen(b):
 def nothing_jumps(b):
     """Moving a slider, or stepping, must not change a section's height."""
     page, moved = b.open(), []
-    for s, key, values in (("damage", "quality", (1, 50, 100)), ("colour", "by", range(5)), ("squares", "col", (0, 20, 59)), ("patterns", "count", (0, 1, 64)), ("rounding", "quality", (1, 50, 100))):
+    for s, key, values in (("damage", "quality", (1, 50, 100)), ("colour", "by", range(5)), ("squares", "col", (0, 20, 59)), ("patterns", "count", (0, 1, 64)), ("rounding", "quality", (1, 50, 100)), ("packing", "quality", (1, 50, 100)), ("cost", "quality", (1, 50, 100)), ("writing", "quality", (1, 50, 100)), ("again", "quality", (1, 50, 100)), ("broken", "at", (0, 300, 689))):
         visit(page, s)
         tall = set()
         for v in values:

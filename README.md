@@ -6,7 +6,7 @@ by Omar Shehata, which takes a finished JPEG apart. This page starts with a pict
 Sibling to [Quite OK Formats](https://github.com/MisterZeus/quite-ok-formats) and
 [Sound, Squeezed](https://github.com/MisterZeus/sound-squeezed).
 
-Sections 1 to 5 are built, as a prototype. See [PLAN.md](PLAN.md) for the rest.
+Sections 1 to 10 are built. Comparisons and the reader's own pictures come next: see [PLAN.md](PLAN.md).
 
 No build step. ES modules need HTTP, so to run it locally:
 
@@ -20,8 +20,9 @@ python3 -m http.server
 | File | Role |
 |---|---|
 | `js/main.js` | What each section starts with, and its layout |
-| `js/jpeg.js` | JPEG: the encoder, and the way back to a picture. No DOM, no dependencies |
+| `js/jpeg.js` | JPEG: the encoder, a decoder for its files, and the way back to a picture. No DOM, no dependencies |
 | `js/sections.js` | Sections 1 to 5 |
+| `js/more-sections.js` | Sections 6 to 10: packing, costs, writing, saving again, and damage |
 | `js/picture-demo.js` | Shared by all sections: loading, layout, taps |
 | `js/pictures.js`, `js/qoi.js` | The pictures: drawn in code, or opened from `photos/` |
 | `js/charts.js` | Drawing helpers |

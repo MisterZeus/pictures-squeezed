@@ -28,6 +28,7 @@
   <link rel="modulepreload" href="js/hero.js">
   <link rel="modulepreload" href="js/jpeg.js">
   <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/more-sections.js">
   <link rel="modulepreload" href="js/picture-demo.js">
   <link rel="modulepreload" href="js/pictures.js">
   <link rel="modulepreload" href="js/qoi.js">
@@ -62,6 +63,14 @@
           <li><a href="#squares">Little squares</a></li>
           <li><a href="#patterns">Sixty-four patterns</a></li>
           <li><a href="#rounding">The rounding</a></li>
+          <li><a href="#packing">Packing it up</a></li>
+          <li><a href="#cost">Where the bytes went</a></li>
+        </ol>
+        <p><a href="#terrible">Part 2: Why does this picture look terrible?</a></p>
+        <ol start="8">
+          <li><a href="#writing">Fuzzy writing</a></li>
+          <li><a href="#again">Save it again</a></li>
+          <li><a href="#broken">When a file is damaged</a></li>
         </ol>
       </nav>
     </details>
@@ -70,7 +79,7 @@
 
     <div class="part" id="squeeze">
       <h2>Part 1: How it squeezes</h2>
-      <p>Four steps, and only two of them lose much.</p>
+      <p>Five steps, and only two of them lose much.</p>
     </div>
 
     <section class="demo" id="damage" data-section="damage">
@@ -111,7 +120,7 @@
         <p>Next, JPEG cuts the picture into squares of 8 × 8 pixels. From here on, each is squeezed on its own. In a badly squeezed JPEG, these are the squares you can see.</p>
         <p>Why so small? Because in a little square, not much happens. Tatty's white bib is almost one shade. Even at the sharp edge of her pupil, the pixels on each side are much like their neighbours.</p>
         <p>So 64 separate numbers is a wasteful way to describe one. The next section has a better way.</p>
-        <p class="hint">Tap the picture to choose a square, or use the sliders. Your square stays chosen in the next two sections.</p>
+        <p class="hint">Tap the picture to choose a square, or use the sliders. Your square stays chosen until section 7.</p>
         <details class="extra">
           <summary>The technical bit</summary>
           <p>This shows the brightness only. The two colours are cut into 8 × 8 squares as well. As they're stored at half size, each of theirs covers 16 × 16 pixels of the picture.</p>
@@ -156,7 +165,97 @@
       </div>
     </section>
 
-    <p class="next">Still to come: how the numbers are packed into a file, why writing goes fuzzy, and what happens if you save a JPEG again and again. If you liked this, try <a href="https://greeky.org/quite-ok-formats/">Quite OK Formats</a> (QOI and QOA), <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a> (Opus) or <a href="https://greeky.org/colour-dots/">Colour Dots</a> (mixing colours).</p>
+    <section class="demo" id="packing" data-section="packing">
+      <div class="text">
+        <h3>6. Packing it up</h3>
+        <p>Rounding left us with lots of zeros. Now they need writing down in as few <abbr title="A bit is a single 0 or 1. Eight of them make a byte">bits</abbr> as possible. Nothing is lost in this step.</p>
+        <p>First, the 64 numbers are read along a zigzag path, from the broad patterns to the fine ones. That puts most of the zeros together, at the end.</p>
+        <p>Then JPEG only writes the numbers that aren't 0. Each comes with a short code that says how many zeros to skip first, and how many bits the number takes. When only zeros are left, one code covers the lot.</p>
+        <p>The codes have different lengths. Common ones are short: “no zeros, then a number of 1 bit” is just <code>00</code>. Rare ones take up to 16 bits.</p>
+        <p>The very first number, for the overall shade, is written as the change from the square before. Neighbours are often alike, so the change is usually small.</p>
+        <p class="hint">Press <em>Next</em> to go through this square, or tap any piece. The code comes first, and then the number in bold.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>Skipping zeros is run-length encoding, and the codes are a <a href="https://en.wikipedia.org/wiki/Huffman_coding">Huffman code</a>. The code for “all the rest are 0” is called end of block.</p>
+          <p>This page uses the standard's example codes. Many programs can work out a set for each picture instead, which makes the file a little smaller with exactly the same pixels.</p>
+          <p>A number that starts with 1 is positive. A negative one has all its bits flipped, so it starts with 0. The square before is the one before it in the file. With colour at half size, that isn't always the one to its left.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="cost" data-section="cost">
+      <div class="text">
+        <h3>7. Where the bytes went</h3>
+        <p>Not every part of a picture costs the same. Here, the brighter a square, the more bytes it took.</p>
+        <p>The sofa costs a fortune. It's just background to us, but JPEG doesn't know that. It only sees lots of fine detail. A square of it takes about three times as much as one of Tatty's white bib.</p>
+        <p>The bars show the size after each step. Colour gave us half. Then nothing seems to happen until the very end, when the packing makes it over ten times smaller. But that only works because the patterns and the rounding turned most of the numbers into zeros first.</p>
+        <p>Look at how little goes on colour, too. Brightness takes about nine tenths of this file.</p>
+        <p class="hint">This is why a plain background makes for a smaller photo, and why noisy pictures taken in the dark make such big files.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>The start of the file holds its size, the numbers to divide by and the codes. It's the same length for every JPEG from this page, unless it has safety marks (section 10). Photos from a phone or camera often have much more, such as when and where they were taken.</p>
+          <p>Colour squares cover four brightness squares each, so their cost is shared between them. The numbers to pack can be bigger than a byte holds, so the two middle bars are only a fair way to compare.</p>
+        </details>
+      </div>
+    </section>
+
+    <div class="part" id="terrible">
+      <h2>Part 2: Why does this picture look terrible?</h2>
+      <p>Three ways to ruin a JPEG. You've probably met them all.</p>
+    </div>
+
+    <section class="demo" id="writing" data-section="writing">
+      <div class="text">
+        <h3>8. Fuzzy writing</h3>
+        <p>JPEG was made for photos. Give it writing, and you get a dirty haze around the letters.</p>
+        <p>A letter has sharp edges, and a sharp edge needs <em>all</em> the patterns, fine ones included. Those are the very ones that get rounded away. The rest can't make a clean edge without them. They overshoot, and leave ripples on both sides.</p>
+        <p>The graph shows it. The original jumps straight between paper and ink. The JPEG wobbles on its way there, even on the paper, where nothing should be.</p>
+        <p>Red writing gets it worst, as cheap colour smears too. Switch on <em>Full colour</em>, and that part goes away.</p>
+        <p>And it isn't even a good deal. At quality 90, this list takes 22.4 kB as a JPEG. The file this page keeps it in is 19.9 kB, and it's perfect.</p>
+        <p class="hint">So use PNG for screenshots, writing and drawings, and JPEG for photos.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>The ripples are called ringing, or mosquito noise. They stop at the edge of each 8 × 8 square, as each is rounded on its own.</p>
+          <p><em>Full colour</em> keeps the colour of every pixel, known as 4:4:4. Many programs switch to that at high quality.</p>
+          <p>The perfect version is a QOI file, which <a href="https://greeky.org/quite-ok-formats/">Quite OK Formats</a> explains. A PNG would usually be smaller still.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="again" data-section="again">
+      <div class="text">
+        <h3>9. Save it again</h3>
+        <p>You may have heard that a JPEG gets worse each time it's saved. Is it true? Let's save one 100 times.</p>
+        <p>Press <em>Save 100 times</em>. It changes at first, and then it stops. The numbers were already rounded, so rounding them in the same way again changes almost nothing.</p>
+        <p>Now choose <em>Moved each time</em>, and do it again. This time, the picture moves a little before each save, so it's cut into different squares. Every save rounds a new set of numbers, and the damage piles up. Poor Tatty.</p>
+        <p>That's what happens to a picture that's shared, cropped, shrunk and shared again, for years. Just opening and looking at a JPEG does no harm at all.</p>
+        <p class="hint">Try it with other qualities. Even at 90, the moved one never settles. Keep an original, and edit that.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>Here, “moved” means 1 to 15 pixels right and down, a different amount each time, and moved back afterwards so that you can compare. What goes off one edge comes back on the other.</p>
+          <p>This isn't our encoder being bad: we tried the same with libjpeg, and got nearly the same picture. In the same place, small changes carry on for a while, as each save also turns the picture into whole numbers from 0 to 255.</p>
+          <p>Saving with a different quality rounds the numbers differently, so that does fresh damage too.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="broken" data-section="broken">
+      <div class="text">
+        <h3>10. When a file is damaged</h3>
+        <p>This file has 271,896 bits after its start. Here, <em>one</em> of them has been flipped, from 0 to 1 or 1 to 0.</p>
+        <p>The codes have different lengths, with nothing between them. So if one is misread, the next is read from the wrong place, and so on. Often it falls back into step after a while. But every square's shade is stored as a change from the one before, so once that's wrong, it stays wrong for the rest of the picture.</p>
+        <p>Press <em>Next bit</em> a few times. Some do next to nothing. Others wreck everything below.</p>
+        <p>Now switch on <em>Safety marks</em>. They let JPEG start afresh at each row, so the damage stops there. They cost very little, but most files don't have them.</p>
+        <p class="hint">Tap the picture to choose where the damage begins. For much more of this, go to <a href="https://parametric.press/issue-01/unraveling-the-jpeg/">Unraveling the JPEG</a>, where you can edit the numbers by hand.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>The marks are called restart markers. At each one, the reader finds its place again, and the change in shade starts from 0. A row here is 16 pixels tall.</p>
+          <p>Damage at the start of the file is left out, as it would usually stop the picture from opening. Other programs may fill in the damaged parts differently, or refuse to open the file.</p>
+        </details>
+      </div>
+    </section>
+
+    <p class="next">Still to come: JPEG against PNG and QOI, what it shares with sound, and trying your own pictures. If you liked this, try <a href="https://greeky.org/quite-ok-formats/">Quite OK Formats</a> (QOI and QOA), <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a> (Opus) or <a href="https://greeky.org/colour-dots/">Colour Dots</a> (mixing colours).</p>
   </main>
 
   <footer class="site-footer">

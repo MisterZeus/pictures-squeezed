@@ -56,17 +56,54 @@ export function outline(ctx, x, y, w, h) {
   ctx.strokeRect(x, y, w, h);
 }
 
-/** 64 numbers in a square. shade(v, i) gives the [background, text] of each. */
-export function numbers(canvas, list, font, shade) {
+/** Lines on a chart, each { list, colour, from }, with numbers from low to high up the side. */
+export function lines(canvas, c, sets, count, low, high, mark) {
+  const [ctx, w, h] = prepare(canvas), left = 34, top = 10, tall = h - 20;
+  const y = v => top + (high - v) / (high - low) * tall;
+  ctx.font = `12px ${c.font}`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = c.muted;
+  ctx.strokeStyle = c.line;
+  for (const v of [low, (low + high) / 2, high]) {
+    ctx.fillText(minus(Math.round(v)), left - 6, y(v));
+    ctx.beginPath(); ctx.moveTo(left, y(v)); ctx.lineTo(w, y(v)); ctx.stroke();
+  }
+  ctx.lineWidth = 2;
+  for (const { list, colour, dash = [] } of sets) {
+    ctx.strokeStyle = ctx.fillStyle = colour;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    list.forEach((v, i) => ctx.lineTo(left + 4 + i / (count - 1) * (w - left - 8), y(v)));
+    ctx.stroke();
+    if (mark && list.length) { ctx.beginPath(); ctx.arc(left + 4 + (list.length - 1) / (count - 1) * (w - left - 8), y(list.at(-1)), 4, 0, 7); ctx.fill(); }
+  }
+  ctx.setLineDash([]);
+}
+
+/** 64 numbers in a square. shade(v, i) gives the [background, text] of each. A `path` is a line through them, as a list of places. */
+export function numbers(canvas, list, font, shade, path) {
   const [ctx, w] = prepare(canvas), cell = w / 8;
   ctx.font = `${Math.min(15, cell * 0.36)}px ${font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   Array.from(list).forEach((v, i) => {
-    const x = (i & 7) * cell, y = (i >> 3) * cell, [back, front] = shade(v, i);
+    const x = (i & 7) * cell, y = (i >> 3) * cell, [back] = shade(v, i);
     ctx.fillStyle = back;
     ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
+  });
+  if (path) {
+    ctx.strokeStyle = "#888";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const i of path) ctx.lineTo(((i & 7) + 0.5) * cell, ((i >> 3) + 0.5) * cell);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 7;
+  Array.from(list).forEach((v, i) => {
+    const x = ((i & 7) + 0.5) * cell, y = ((i >> 3) + 0.5) * cell, [back, front] = shade(v, i);
+    if (path) { ctx.strokeStyle = back; ctx.strokeText(minus(v), x, y); }  // a gap in the line
     ctx.fillStyle = front;
-    ctx.fillText(minus(v), x + cell / 2, y + cell / 2);
+    ctx.fillText(minus(v), x, y);
   });
 }

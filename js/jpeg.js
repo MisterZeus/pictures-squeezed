@@ -156,8 +156,14 @@ export function divisors(quality) {
   });
 }
 
-/** Round the amounts and make the file: { file, divide, rounded }. `rounded` has a list for each plane. */
-export function squeeze({ w, h, halved, planes }, quality) {
+/**
+ * Round the amounts and make the file: { file, divide, rounded, start }. `rounded` has a list for each plane, and `start`
+ * is where the packed numbers begin in the file. With `restart`, a marker after each row of squares lets a damaged file
+ * recover. `tell` hears about each piece: (plane, where its square starts, place in the zigzag of the first number it covers,
+ * how many zeros it skips, the value, the code, bits in the code, bits for the value, the byte it begins in).
+ * A value of null means that the rest are all zero.
+ */
+export function squeeze({ w, h, halved, planes }, quality, { restart = false, tell } = {}) {
   const divide = divisors(quality);
   const rounded = planes.map(({ amounts }, k) => {
     const by = divide[k ? 1 : 0], out = new Int16Array(amounts.length);
@@ -173,8 +179,10 @@ export function squeeze({ w, h, halved, planes }, quality) {
   divide.forEach((list, k) => part(0xdb, [k, ...ZIGZAG.map(i => list[i])]));
   part(0xc0, [8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, halved ? 0x22 : 0x11, 0, 2, 0x11, 1, 3, 0x11, 1]);
   for (const { id, table } of CODES) part(0xc4, [id, ...table]);
+  if (restart) part(0xdd, [0, planes[1].cols]);
   part(0xda, [3, 1, 0, 2, 0x11, 3, 0x11, 0, 63, 0]);
 
+  const start = p;
   let bits = 0, waiting = 0;
   const put = (value, length) => {
     bits = (bits << length) | value;  // never more than 7 + 16 bits
@@ -191,22 +199,34 @@ export function squeeze({ w, h, halved, planes }, quality) {
     const list = rounded[k], flat = CODES[k ? 2 : 0], rest = CODES[k ? 3 : 1];
     const change = list[from] - before[k], size = 32 - Math.clz32(Math.abs(change));
     before[k] = list[from];
+    tell?.(k, from, 0, 0, change, flat.code[size], flat.length[size], size, p);
     put(flat.code[size], flat.length[size]);
     number(change, size);
     let zeros = 0;
     for (let i = 1; i < 64; i++) {
       const v = list[from + ZIGZAG[i]];
       if (!v) { zeros++; continue; }
-      for (; zeros > 15; zeros -= 16) put(rest.code[0xf0], rest.length[0xf0]);
+      for (; zeros > 15; zeros -= 16) {
+        tell?.(k, from, i - zeros, 16, 0, rest.code[0xf0], rest.length[0xf0], 0, p);
+        put(rest.code[0xf0], rest.length[0xf0]);
+      }
       const size = 32 - Math.clz32(Math.abs(v)), symbol = zeros << 4 | size;
+      tell?.(k, from, i - zeros, zeros, v, rest.code[symbol], rest.length[symbol], size, p);
       put(rest.code[symbol], rest.length[symbol]);
       number(v, size);
       zeros = 0;
     }
-    if (zeros) put(rest.code[0], rest.length[0]);  // the rest are all zero
+    if (!zeros) return;
+    tell?.(k, from, 64 - zeros, zeros, null, rest.code[0], rest.length[0], 0, p);
+    put(rest.code[0], rest.length[0]);
   };
   const [light, colour] = planes, each = halved ? 2 : 1;
   for (let y = 0; y < colour.h / 8; y++) {
+    if (restart && y) {
+      if (waiting) put((1 << (8 - waiting)) - 1, 8 - waiting);
+      out[p++] = 0xff; out[p++] = 0xd0 | (y - 1 & 7);
+      before.fill(0);
+    }
     for (let x = 0; x < colour.cols; x++) {
       if (p + 6000 > out.length) { const more = new Uint8Array(out.length * 2); more.set(out); out = more; }
       for (let v = 0; v < each; v++) for (let u = 0; u < each; u++) square(0, ((y * each + v) * light.cols + x * each + u) * 64);
@@ -216,7 +236,80 @@ export function squeeze({ w, h, halved, planes }, quality) {
   }
   if (waiting) put((1 << (8 - waiting)) - 1, 8 - waiting);
   out.set([0xff, 0xd9], p);
-  return { file: out.slice(0, p + 2), divide, rounded };
+  return { file: out.slice(0, p + 2), divide, rounded, start };
+}
+
+/**
+ * Open one of our own files, even if it's damaged: [analysis, squeezed], ready for `rebuild`. It only reads what `squeeze`
+ * writes, and expects the headers to be intact. Like libjpeg, it takes a code that means nothing as a zero, and carries on.
+ */
+export function open(file) {
+  const divide = [], codes = {};
+  let p = 2, w, h, halved, every = Infinity;
+  for (let marker = 0; marker !== 0xda;) {
+    marker = file[p + 1];
+    const length = file[p + 2] << 8 | file[p + 3], d = file.subarray(p + 4, p + 2 + length);
+    if (marker === 0xdb) { divide[d[0]] = new Uint8Array(64); ZIGZAG.forEach((at, i) => (divide[d[0]][at] = d[i + 1])); }
+    if (marker === 0xc0) { h = d[1] << 8 | d[2]; w = d[3] << 8 | d[4]; halved = d[7] === 0x22; }
+    if (marker === 0xdd) every = d[0] << 8 | d[1];
+    if (marker === 0xc4) {
+      const map = codes[d[0]] = new Int16Array(1 << 17).fill(-1);  // a 1, then the code, gives what it means
+      for (let bits = 1, next = 0, at = 17; bits <= 16; bits++, next <<= 1) for (let k = 0; k < d[bits]; k++) map[1 << bits | next++] = d[at++];
+    }
+    p += 2 + length;
+  }
+  const unit = halved ? 16 : 8, across = Math.ceil(w / unit), down = Math.ceil(h / unit), each = halved ? 2 : 1;
+  const planes = [each, 1, 1].map(n => ({ w: across * n * 8, h: down * n * 8, cols: across * n }));
+  const rounded = planes.map(plane => new Int16Array(plane.w * plane.h));
+
+  let waiting = 0, byte = 0;
+  const bit = () => {
+    if (!waiting) {
+      if (p >= file.length || (file[p] === 255 && file[p + 1])) return 0;  // a marker: nothing more to read
+      byte = file[p];
+      p += byte === 255 ? 2 : 1;
+      waiting = 8;
+    }
+    return byte >> --waiting & 1;
+  };
+  const symbol = map => {
+    for (let v = 1, n = 0; n < 16; n++) { v = v << 1 | bit(); if (map[v] >= 0) return map[v]; }
+    return 0;
+  };
+  const number = size => {
+    let v = 0;
+    for (let i = 0; i < size; i++) v = v << 1 | bit();
+    return size && v < 1 << (size - 1) ? v - (1 << size) + 1 : v;
+  };
+  const before = [0, 0, 0];
+  const square = (k, from) => {
+    const list = rounded[k], id = k ? 1 : 0;
+    before[k] += number(symbol(codes[id]) & 15);
+    list[from] = before[k];
+    for (let i = 1; i < 64; i++) {
+      const v = symbol(codes[16 | id]), size = v & 15;
+      if (!size && v !== 0xf0) break;
+      i += v >> 4;
+      const value = number(size);
+      if (i < 64) list[from + ZIGZAG[i]] = value;
+    }
+  };
+  for (let n = 0; n < across * down; n++) {
+    if (n && n % every === 0) {
+      // Find the marker for this row. Any that damage has hidden are passed over, and their row is lost.
+      const want = 0xd0 | (n / every - 1 & 7);
+      let at = p;
+      while (at < file.length - 1 && !(file[at] === 255 && file[at + 1] >= 0xd0 && file[at + 1] <= 0xd9)) at++;
+      if (file[at + 1] === want) p = at + 2;
+      waiting = 0;
+      before.fill(0);
+    }
+    const x = n % across, y = Math.floor(n / across);
+    for (let v = 0; v < each; v++) for (let u = 0; u < each; u++) square(0, ((y * each + v) * planes[0].cols + x * each + u) * 64);
+    square(1, n * 64);
+    square(2, n * 64);
+  }
+  return [{ w, h, halved, planes }, { rounded, divide }];
 }
 
 /** The picture that comes out. `keep` leaves out all but the first few patterns. */

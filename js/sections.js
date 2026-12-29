@@ -5,7 +5,7 @@ import { addUp, amountsOf, fromPlanes, rebuild, shrink, squeeze, stretch, toPlan
 import { PictureDemo, size } from "./picture-demo.js";
 import { PICTURES } from "./pictures.js";
 
-const share = v => (v > 0.995 && v < 1 ? "over 99%" : `${Math.round(v * 100)}%`);
+export const share = v => (v > 0.995 && v < 1 ? "over 99%" : `${Math.round(v * 100)}%`);
 
 /** 1. Spot the damage. */
 export class DamageSection extends PictureDemo {
@@ -27,11 +27,13 @@ export class DamageSection extends PictureDemo {
     const { picture: { w, h }, image, analysis } = made, { quality } = this.state, key = `${made.name} ${quality}`;
     if (this.key !== key) {
       const squeezed = squeeze(analysis, quality);
-      this.jpeg = bitmap(rebuild(analysis, squeezed));
+      this.after = rebuild(analysis, squeezed);
+      this.jpeg = bitmap(this.after);
       this.file = squeezed.file;
       this.key = key;
     }
     const part = 48, x = Math.round(Math.max(0, Math.min(w - part, this.state.x * w - part / 2))), y = Math.round(Math.max(0, Math.min(h - part, this.state.y * h - part / 2)));
+    this.part = { x, y, part };
     const [ctx, cw, ch] = prepare(this.chart("picture"));
     ctx.drawImage(this.jpeg, 0, 0, cw, ch);
     outline(ctx, x / w * cw, y / h * ch, part / w * cw, part / h * ch);
@@ -64,7 +66,7 @@ export class ColourSection extends PictureDemo {
 
 const squares = [];
 /** What sections 3 to 5 share: one chosen square, which stays the same from section to section. */
-class SquareDemo extends PictureDemo {
+export class SquareDemo extends PictureDemo {
   ready() { squares.push(this); this.onPoint("picture"); }
 
   go(x, y) {

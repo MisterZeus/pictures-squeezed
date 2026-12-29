@@ -95,6 +95,8 @@ canvas { width: 100%; display: block; touch-action: pan-y; }
 .chart.square canvas { aspect-ratio: 1; }
 .chart.two canvas { aspect-ratio: 2 / 1; }
 .chart.three canvas { aspect-ratio: 3 / 1; }
+.chart.graph canvas { height: 11rem; }
+.chart.bars canvas { height: 13rem; }
 .chart.small canvas { aspect-ratio: 4 / 1; }  /* three little 4 by 3 pictures */
 .names { display: flex; gap: 6px; margin-bottom: 0.3rem; font-size: 0.85rem; color: var(--muted); text-align: center; }
 .names span { flex: 1; }
@@ -142,6 +144,19 @@ button:disabled { opacity: 0.5; cursor: default; }
 .readout .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
 @media (max-width: 47.99rem) { .readout .actions { flex-basis: 100%; justify-content: flex-end; } }  /* always on its own row, so it never drops down */
 dd:empty::before { content: "\2013"; }  /* hold the space until it's filled in */
+
+/* --- the bits of a square --- */
+.bits { display: flex; flex-wrap: wrap; align-content: start; gap: 5px; height: 8.5rem; padding: 0.6rem; overflow-y: auto; scrollbar-width: thin; border: 1px solid var(--line); border-radius: var(--radius); }
+.bits i {
+  padding: 0.25rem 0.4rem; font: 0.85rem/1.4 ui-monospace, "Roboto Mono", Menlo, monospace; cursor: pointer; overflow-wrap: anywhere;
+  background: var(--faint); border-radius: 5px; touch-action: manipulation;
+}
+.bits b { color: var(--link); }
+.bits .now { outline: 2px solid var(--fg); }
+.meanings { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.meanings th, .meanings td { height: 4em; padding: 0.3rem 0.35rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.meanings th { width: 9.5rem; font: 0.85rem ui-monospace, "Roboto Mono", Menlo, monospace; }
+.meanings tr + tr th { color: var(--link); font-weight: 700; }
 
 /* --- explained terms (js/abbr-tips.js) --- */
 abbr[title] { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.15em; cursor: help; }

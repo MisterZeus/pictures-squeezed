@@ -16,7 +16,7 @@ export const size = v => (v < 1e4 ? `${v.toLocaleString("en-GB")} bytes` : `${(v
 export class PictureDemo extends Demo {
   build(stage) {
     // `layout` is a list, from top to bottom. An entry with a `chart` is one, `buttons` choose a value for a key of
-    // the state, `spots` are places to jump to, and `controls` are the sliders and menus.
+    // the state, `spots` are places to jump to, `controls` are the sliders and menus, and `html` is anything else.
     const { layout, readout } = this.config;
     stage.innerHTML = layout.map(part => part.chart ? `
       <figure class="chart ${part.type ?? "picture"}">${part.names ? `<div class="names">${part.names.map(n => `<span>${n}</span>`).join("")}</div>` : ""}
@@ -24,7 +24,7 @@ export class PictureDemo extends Demo {
         ${part.caption ? `<figcaption>${part.caption}</figcaption>` : ""}</figure>`
       : part.buttons ? `<div class="versions" role="group" aria-label="Show">${Object.entries(part.buttons).map(([k, v]) => `<button type="button" data-key="${part.key}" data-value="${k}">${v}</button>`).join("")}</div>`
       : part.spots ? `<div class="canvas-actions spots" role="group" aria-label="Places to look"></div>`
-      : `<div class="controls"></div>`).join("") + `
+      : part.html ?? `<div class="controls"></div>`).join("") + `
       <p class="note" role="status"></p>
       <div class="readout"><dl>${readout.map(([key, label]) => `<dt>${label}</dt><dd data-out="${key}"></dd>`).join("")}</dl><div class="actions"></div></div>`;
     const choose = { kind: "select", key: "picture", label: "Picture", options: Object.entries(PICTURES).map(([k, p]) => [k, p.label]) };

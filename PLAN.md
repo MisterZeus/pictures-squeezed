@@ -1,6 +1,6 @@
 # Pictures, Squeezed: Project Plan
 
-> Status: milestone 1 (sections 1 to 5) built as a prototype, 2026-12-29. Not listed on greeky.org yet.
+> Status: milestones 1 and 2 (sections 1 to 10) built, 2026-12-29. Not listed on greeky.org yet.
 
 ## 1. Decisions
 
@@ -24,12 +24,12 @@
 4. **Sixty-four patterns.** Build a square, and the picture, one pattern at a time.
 5. **The rounding.** Where most of the loss happens, and what was lost.
 6. **Packing it up.** Zigzag, runs of zeros, short codes.
-7. **Where the bytes went.** A running total.
+7. **Where the bytes went.** A map of what each square costs, and the size after each step.
 
 ### Part 2: why does this picture look terrible?
 
-8. **Text and line art.**
-9. **Save it again and again.** At the same settings it mostly settles after a few saves. Shifting it by a pixel each time should keep it getting worse. To be tested.
+8. **Fuzzy writing.** Ripples, smeared colour, and a perfect file that's smaller.
+9. **Save it again and again.** In the same place it settles after about ten. Moved each time, it never does.
 10. **Damaged files.** With a second link to Unraveling the JPEG, where you can edit the numbers by hand.
 
 ### Part 3: comparisons
@@ -40,7 +40,12 @@
 
 - **Checked against libjpeg** (through Pillow), 2026-12-29: files are within 2% of its size for the photo, and its pixels are
   within 6 of ours, and 0.6 on average. FFmpeg opens them all without complaint.
-- **Sections 3 to 5 share one chosen square**, and its picture.
+- **Saving again** (section 9), at quality 75, average change out of 255: in the same place, 6.0 after one save and 6.1 after ten
+  or a hundred. Moved by 1 to 15 pixels each time, 11 after five, 14 after ten and 54 after a hundred. libjpeg does the same, to within 2%.
+- **Damage** (section 10) is one flipped bit, never in the headers. Codes that mean nothing count as zeros, as in libjpeg.
+  With restart markers after each row of 16 pixels, damage stays under 6% of the picture, for about 0.1% more bytes.
+- **`squeeze` can report each piece that it packs** (`tell`), which sections 6, 7 and 10 use.
+- **Sections 3 to 7 share one chosen square**, and its picture.
 
 ## 4. Pictures
 
@@ -53,7 +58,7 @@
 
 | # | Milestone | State |
 |---|---|---|
-| 1 | The encoder, and sections 1 to 5 | Prototype, to be tried in Firefox on a phone |
-| 2 | Sections 6 to 10 | |
+| 1 | The encoder, and sections 1 to 5 | Built, to be tried in Firefox on a phone |
+| 2 | Sections 6 to 10 | Built, to be tried in Firefox on a phone |
 | 3 | Sections 11 to 13 | |
 | 4 | Full review, link-preview image, `llms.txt`, and an entry on greeky.org | |

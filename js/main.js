@@ -4,6 +4,7 @@
 import { initAbbrTips } from "./abbr-tips.js";
 import { keepPlace } from "./address.js";
 import { initHero } from "./hero.js";
+import { AgainSection, BrokenSection, CostSection, PackingSection, WritingSection } from "./more-sections.js";
 import { ColourSection, DamageSection, PatternsSection, RoundingSection, SquaresSection } from "./sections.js";
 
 const quality = { kind: "range", key: "quality", label: "Quality", min: 1, max: 100, format: v => `${v}` };
@@ -72,6 +73,67 @@ const SECTIONS = {
     ],
     readout: [["here", "Zeros in this square"], ["all", "Zeros in the picture"], ["jpeg", "File"]],
     state: { ...square, quality: 30, view: "jpeg", list: "rounded" },
+  },
+  packing: {
+    type: PackingSection,
+    layout: [
+      { chart: "picture", label: "The picture, with the chosen square marked" },
+      { spots: true },
+      { controls: [quality] },
+      { chart: "amounts", type: "square", label: "The 64 rounded amounts, joined by the zigzag path, with the numbers that this piece covers marked", caption: "The rounded amounts, and the zigzag path through them." },
+      { html: `<div class="canvas-actions steps"></div><div class="bits" role="group" aria-label="The bits of this square"></div>
+        <table class="meanings"><tbody><tr><th scope="row"></th><td></td></tr><tr><th scope="row"></th><td></td></tr></tbody></table>` },
+    ],
+    readout: [["piece", "Piece"], ["packed", "This square takes"]],
+    state: { ...square, quality: 30, piece: 0 },
+  },
+  cost: {
+    type: CostSection,
+    layout: [
+      { chart: "picture", label: "The picture, or how many bytes each square takes" },
+      { buttons: { cost: "Bytes used", picture: "The picture" }, key: "view" },
+      { spots: true },
+      { controls: [quality] },
+      { chart: "bars", type: "bars", label: "The size after each step", caption: "The size after each step, counting a byte for each number until they're packed." },
+    ],
+    readout: [["light", "Brightness"], ["colour", "Colour"], ["head", "Start of the file"], ["here", "The marked square"]],
+    state: { ...square, quality: 30, view: "cost" },
+  },
+  writing: {
+    type: WritingSection,
+    layout: [
+      { chart: "picture", label: "The picture as a JPEG, with a small part marked" },
+      { spots: true },
+      { controls: [quality, { kind: "toggle", key: "full", label: "Full colour" }] },
+      { chart: "close", type: "two", names: ["Original", "JPEG"], label: "The marked part, much larger, before and after, with one row marked" },
+      { chart: "row", type: "graph", label: "The brightness along the marked row, before and after", caption: "Brightness along the marked row. Dashed is the original, and the solid line is the JPEG." },
+    ],
+    readout: [["raw", "Plain"], ["jpeg", "As a JPEG"], ["ratio", "Smaller by"], ["worst", "Worst miss in the row"]],
+    state: { picture: "list", quality: 30, full: false, x: 0.2, y: 0.505 },
+  },
+  again: {
+    type: AgainSection,
+    layout: [
+      { chart: "picture", label: "The picture, after being saved again and again" },
+      { buttons: { same: "Same place", moved: "Moved each time" }, key: "how" },
+      { html: `<div class="canvas-actions again"></div>` },
+      { chart: "graph", type: "graph", label: "How far the picture is from the original after each save", caption: "Average change after up to 100 saves. Grey is saved in the same place, and pink is moved each time." },
+      { controls: [quality] },
+      { chart: "close", type: "two", names: ["Original", "Now"], label: "The marked part, much larger, before and now" },
+      { spots: true },
+    ],
+    readout: [["saves", "Times saved"], ["change", "Average change"]],
+    state: { picture: "tatty", quality: 75, how: "same", x: 0.582, y: 0.467 },
+  },
+  broken: {
+    type: BrokenSection,
+    layout: [
+      { chart: "picture", label: "The picture from the damaged file, with the place of the damage marked" },
+      { html: `<div class="canvas-actions again"></div>` },
+      { controls: [{ kind: "range", key: "at", label: "Where", min: 0, max: 689, format: v => `${Math.round(v / 6.89)}%` }, { kind: "toggle", key: "marks", label: "Safety marks" }] },
+    ],
+    readout: [["bit", "Bit flipped"], ["changed", "Picture changed"], ["file", "File"]],
+    state: { picture: "tatty", quality: 50, marks: false, at: 160, bit: 1 },
   },
 };
 
