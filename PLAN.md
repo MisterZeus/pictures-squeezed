@@ -48,7 +48,10 @@
   With restart markers after each row of 16 pixels, damage stays under 6% of the picture, for about 0.1% more bytes.
 - **The sound** (section 12) is worked out in code at 16 kHz, in pieces of 256 samples. In pieces it's a DCT, and overlapping it's
   an MDCT with a sine window, rounded to the same steps. At *Medium* the average step at a join falls from 7.4% to under 1%.
-- **The reader's pictures** are limited to 3 million pixels, and squeezed on another thread. Nothing is kept or sent.
+- **The reader's pictures** are limited to 3 million pixels, and squeezed on up to four other threads. Each does a strip,
+  with restart markers after each row, so the strips join without being packed again. Nothing is kept or sent.
+- **No WebAssembly.** It was considered for section 13, 2026-12-29, but would need a looser security policy and a second encoder to keep in
+  step. Skipping zeros, reusing memory and sharing the work out are enough instead. On two cores, a move of the slider went from about 340 to 200 ms for 1,500 by 2,000 pixels; more cores do better.
 - **`squeeze` can report each piece that it packs** (`tell`), which sections 6, 7 and 10 use.
 - **Sections 3 to 7 share one chosen square**, and its picture.
 

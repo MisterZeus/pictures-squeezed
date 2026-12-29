@@ -12,6 +12,10 @@ export const ZIGZAG = [
   0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
   35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
 
+/** Where each place in the square comes in that order. */
+const PLACE = new Uint8Array(64);
+ZIGZAG.forEach((at, i) => (PLACE[at] = i));
+
 // The standard's example tables, which most programs use. Quality 50 divides by exactly these. In zigzag order.
 const DIVIDE = [
   [16, 11, 12, 14, 12, 10, 16, 14, 13, 14, 18, 17, 16, 19, 24, 40, 26, 24, 22, 22, 24, 49, 35, 37, 29, 40, 58, 51, 61, 60, 57, 51,
@@ -48,10 +52,11 @@ export function toPlanes({ w, h, data }) {
   return planes;
 }
 
-/** Back to red, green and blue. */
-export function fromPlanes(w, h, [light, blue, red]) {
+/** Back to red, green and blue. The planes can be wider than the picture. */
+export function fromPlanes(w, h, [light, blue, red], wide = w) {
   const data = new Uint8ClampedArray(w * h * 4);
-  for (let i = 0, at = 0; i < w * h; i++, at += 4) {
+  for (let i = 0, at = 0; at < data.length; i++, at += 4) {
+    if (i % wide === w) i += wide - w;
     const y = light[i], cb = blue[i] - 128, cr = red[i] - 128;
     data[at] = y + 1.402 * cr;
     data[at + 1] = y - 0.344136 * cb - 0.714136 * cr;
@@ -79,15 +84,13 @@ export function shrink(plane, w, h, by, cols = Math.ceil(w / by), rows = Math.ce
 
 /** Stretch a plane of `cols` numbers a row by `by`, blending smoothly, and cut it to w by h. */
 export function stretch(plane, cols, by, w, h) {
-  const rows = plane.length / cols, out = new Float32Array(w * h);
+  const rows = plane.length / cols, out = new Float32Array(w * h), row = new Float32Array(cols);
   const left = new Uint16Array(w), right = new Uint16Array(w), parts = new Float32Array(w);
   for (let x = 0; x < w; x++) { const at = Math.max(0, (x + 0.5) / by - 0.5); left[x] = at; right[x] = Math.min(cols - 1, left[x] + 1); parts[x] = at - left[x]; }
   for (let y = 0, i = 0; y < h; y++) {
     const at = Math.max(0, (y + 0.5) / by - 0.5), k = Math.floor(at), part = at - k, top = k * cols, low = Math.min(rows - 1, k + 1) * cols;
-    for (let x = 0; x < w; x++, i++) {
-      const a = left[x], b = right[x], p = parts[x];
-      out[i] = (plane[top + a] * (1 - p) + plane[top + b] * p) * (1 - part) + (plane[low + a] * (1 - p) + plane[low + b] * p) * part;
-    }
+    for (let x = 0; x < cols; x++) row[x] = plane[top + x] * (1 - part) + plane[low + x] * part;
+    for (let x = 0; x < w; x++, i++) { const a = row[left[x]]; out[i] = a + (row[right[x]] - a) * parts[x]; }
   }
   return out;
 }
@@ -117,25 +120,35 @@ export function amountsOf(plane, w, from, out = new Float32Array(64), to = 0) {
   return out;
 }
 
+const even = new Float32Array(4), odd = new Float32Array(4);
 /** Add up patterns to get a square of 64 numbers back. Skips the zeros, which are most of them. */
 export function addUp(amounts, plane = new Float32Array(64), w = 8, to = 0) {
-  half.fill(0);
   let used = 0;
-  for (let v = 0; v < 8; v++) {
-    for (let u = 0; u < 8; u++) {
-      const a = amounts[v * 8 + u];
+  // Half of each wave gives the other half, as in amountsOf. First across...
+  for (let v = 0, i = 0; v < 8; v++) {
+    even.fill(0); odd.fill(0);
+    for (let u = 0; u < 8; u++, i++) {
+      const a = amounts[i];
       if (!a) continue;
       used |= 1 << v;
-      for (let x = 0; x < 8; x++) half[v * 8 + x] += a * WAVE[u * 8 + x];
+      const sum = u & 1 ? odd : even, k = u * 8;
+      sum[0] += a * WAVE[k]; sum[1] += a * WAVE[k + 1]; sum[2] += a * WAVE[k + 2]; sum[3] += a * WAVE[k + 3];
     }
-  }
-  for (let y = 0, at = to; y < 8; y++, at += w) for (let x = 0; x < 8; x++) plane[at + x] = 128;
-  for (let v = 0; v < 8; v++) {
     if (!(used >> v & 1)) continue;
-    for (let y = 0, at = to; y < 8; y++, at += w) {
-      const by = WAVE[v * 8 + y];
-      for (let x = 0; x < 8; x++) plane[at + x] += half[v * 8 + x] * by;
+    for (let x = 0; x < 4; x++) { half[v * 8 + x] = even[x] + odd[x]; half[v * 8 + 7 - x] = even[x] - odd[x]; }
+  }
+  // ...and then down.
+  for (let x = 0; x < 8; x++) {
+    let e0 = 128, e1 = 128, e2 = 128, e3 = 128, o0 = 0, o1 = 0, o2 = 0, o3 = 0;
+    for (let v = 0; used >> v; v++) {
+      if (!(used >> v & 1)) continue;
+      const a = half[v * 8 + x], k = v * 8;
+      if (v & 1) { o0 += a * WAVE[k]; o1 += a * WAVE[k + 1]; o2 += a * WAVE[k + 2]; o3 += a * WAVE[k + 3]; }
+      else { e0 += a * WAVE[k]; e1 += a * WAVE[k + 1]; e2 += a * WAVE[k + 2]; e3 += a * WAVE[k + 3]; }
     }
+    const at = to + x;
+    plane[at] = e0 + o0; plane[at + w] = e1 + o1; plane[at + 2 * w] = e2 + o2; plane[at + 3 * w] = e3 + o3;
+    plane[at + 4 * w] = e3 - o3; plane[at + 5 * w] = e2 - o2; plane[at + 6 * w] = e1 - o1; plane[at + 7 * w] = e0 - o0;
   }
   return plane;
 }
@@ -161,21 +174,29 @@ export function divisors(quality) {
 }
 
 /**
- * Round the amounts and make the file: { file, divide, rounded, start }. `rounded` has a list for each plane, and `start`
- * is where the packed numbers begin in the file. With `restart`, a marker after each row of squares lets a damaged file
- * recover. Without `pack`, it stops after rounding, and makes no file. `tell` hears about each piece: (plane, where its square starts, place in the zigzag of the first number it covers,
+ * Round the amounts and make the file: { file, divide, rounded, last, start }. `rounded` has a list for each plane, `last` has
+ * the place in the zigzag of the last number in each square that isn't 0, and `start` is where the packed numbers begin in the file. With `restart`, a marker after each row of squares lets a damaged file
+ * recover. Without `pack`, it stops after rounding, and makes no file. `ready`
+ * has the results of that, to carry on from. `tell` hears about each piece: (plane, where its square starts, place in the zigzag of the first number it covers,
  * how many zeros it skips, the value, the code, bits in the code, bits for the value, the byte it begins in).
  * A value of null means that the rest are all zero.
  */
-export function squeeze({ w, h, halved, planes }, quality, { restart = false, pack = true, tell } = {}) {
+export function squeeze({ w, h, halved, planes }, quality, { restart = false, pack = true, ready, tell } = {}) {
   const divide = divisors(quality);
-  const rounded = planes.map(({ amounts }, k) => {
-    const by = divide[k ? 1 : 0], out = new Int16Array(amounts.length);
-    // The format has no room for more than 1023, which only quality 100 gets near.
-    for (let i = 0; i < out.length; i++) { const v = amounts[i] / by[i & 63]; out[i] = Math.max(-1023, Math.min(1023, v < 0 ? -Math.floor(0.5 - v) : Math.floor(v + 0.5))); }
+  const last = ready?.last ?? planes.map(({ amounts }) => new Uint8Array(amounts.length / 64));
+  const rounded = ready?.rounded ?? planes.map(({ amounts }, k) => {
+    const by = divide[k ? 1 : 0], out = new Int16Array(amounts.length), least = Float32Array.from(by, v => v / 2);
+    for (let i = 0; i < out.length; i++) {
+      const a = amounts[i], j = i & 63;
+      if (a < least[j] && a > -least[j]) continue;  // it rounds to 0, as most do, and it's 0 already
+      const v = a / by[j];
+      // The format has no room for more than 1023, which only quality 100 gets near.
+      out[i] = Math.max(-1023, Math.min(1023, v < 0 ? -Math.floor(0.5 - v) : Math.floor(v + 0.5)));
+      if (PLACE[j] > last[k][i >> 6]) last[k][i >> 6] = PLACE[j];
+    }
     return out;
   });
-  if (!pack) return { divide, rounded };
+  if (!pack) return { divide, rounded, last };
 
   let out = new Uint8Array(4096 + w * h), p = 0;
   const part = (marker, bytes) => { out.set([0xff, marker, (bytes.length + 2) >> 8, (bytes.length + 2) & 255, ...bytes], p); p += bytes.length + 4; };
@@ -201,14 +222,14 @@ export function squeeze({ w, h, halved, planes }, quality, { restart = false, pa
   const number = (v, length) => { if (length) put(v < 0 ? v + (1 << length) - 1 : v, length); };
   const before = [0, 0, 0];
   const square = (k, from) => {
-    const list = rounded[k], flat = CODES[k ? 2 : 0], rest = CODES[k ? 3 : 1];
+    const list = rounded[k], end = last[k][from >> 6], flat = CODES[k ? 2 : 0], rest = CODES[k ? 3 : 1];
     const change = list[from] - before[k], size = 32 - Math.clz32(Math.abs(change));
     before[k] = list[from];
     tell?.(k, from, 0, 0, change, flat.code[size], flat.length[size], size, p);
     put(flat.code[size], flat.length[size]);
     number(change, size);
     let zeros = 0;
-    for (let i = 1; i < 64; i++) {
+    for (let i = 1; i <= end; i++) {
       const v = list[from + ZIGZAG[i]];
       if (!v) { zeros++; continue; }
       for (; zeros > 15; zeros -= 16) {
@@ -221,8 +242,8 @@ export function squeeze({ w, h, halved, planes }, quality, { restart = false, pa
       number(v, size);
       zeros = 0;
     }
-    if (!zeros) return;
-    tell?.(k, from, 64 - zeros, zeros, null, rest.code[0], rest.length[0], 0, p);
+    if (end === 63) return;
+    tell?.(k, from, end + 1, 63 - end, null, rest.code[0], rest.length[0], 0, p);
     put(rest.code[0], rest.length[0]);
   };
   const [light, colour] = planes, each = halved ? 2 : 1;
@@ -241,7 +262,7 @@ export function squeeze({ w, h, halved, planes }, quality, { restart = false, pa
   }
   if (waiting) put((1 << (8 - waiting)) - 1, 8 - waiting);
   out.set([0xff, 0xd9], p);
-  return { file: out.slice(0, p + 2), divide, rounded, start };
+  return { file: out.slice(0, p + 2), divide, rounded, last, start };
 }
 
 /**
@@ -317,17 +338,38 @@ export function open(file) {
   return [{ w, h, halved, planes }, { rounded, divide }];
 }
 
-/** The picture that comes out. `keep` leaves out all but the first few patterns. */
-export function rebuild({ w, h, halved, planes }, { rounded, divide }, keep = 64) {
-  const amounts = new Float32Array(64);
-  return fromPlanes(w, h, planes.map(({ w: pw, cols }, k) => {
-    const list = rounded[k], by = divide[k ? 1 : 0], plane = new Float32Array(list.length);
+const spare = [];  // memory for the planes, kept for next time, as making it afresh takes longer than filling it
+/** The picture that comes out. `keep` leaves out all but the first few patterns. `last` is only there to save time. */
+export function rebuild({ w, h, halved, planes }, { rounded, divide, last }, keep = 64) {
+  const amounts = new Float32Array(64), [light, blue, red] = planes.map(({ w: pw, cols }, k) => {
+    const list = rounded[k], by = divide[k ? 1 : 0], plane = spare[k]?.length === list.length ? spare[k] : (spare[k] = new Float32Array(list.length));
     for (let n = 0; n < list.length / 64; n++) {
-      amounts.fill(0);
-      for (let i = 0; i < keep; i++) { const at = ZIGZAG[i]; amounts[at] = list[n * 64 + at] * by[at]; }
-      addUp(amounts, plane, pw, Math.floor(n / cols) * 8 * pw + (n % cols) * 8);
+      const end = Math.min(keep, (last?.[k][n] ?? 63) + 1), from = n * 64, to = Math.floor(n / cols) * 8 * pw + (n % cols) * 8;
+      if (end === 1) {  // one flat shade, rounded as libjpeg does
+        const v = Math.max(0, Math.min(255, Math.floor(128.5 + list[from] * by[0] / 8)));
+        for (let y = 0, at = to; y < 8; y++, at += pw) for (let x = at; x < at + 8; x++) plane[x] = v;
+        continue;
+      }
+      for (let i = 0; i < end; i++) { const at = ZIGZAG[i]; amounts[at] = list[from + at] * by[at]; }
+      addUp(amounts, plane, pw, to);
+      for (let i = 0; i < end; i++) amounts[ZIGZAG[i]] = 0;
+      for (let y = 0, at = to; y < 8; y++, at += pw) for (let x = at; x < at + 8; x++) { const v = plane[x]; if (v < 0) plane[x] = 0; else if (v > 255) plane[x] = 255; }  // rounding can overshoot
     }
-    for (let i = 0; i < plane.length; i++) plane[i] = Math.max(0, Math.min(255, plane[i]));  // rounding can overshoot
-    return stretch(plane, pw, halved && k ? 2 : 1, w, h);
-  }));
+    return plane;
+  });
+  if (!halved) return fromPlanes(w, h, [light, blue, red], planes[0].w);
+  // Colour at half size is blended, a row at a time: each pixel is three parts the nearest colour and one part the next.
+  const data = new Uint8ClampedArray(w * h * 4), wide = planes[0].w, cols = planes[1].w, rows = planes[1].h, cb = new Float32Array(cols), cr = new Float32Array(cols);
+  for (let y = 0, at = 0; y < h; y++) {
+    const near = y >> 1, next = Math.max(0, Math.min(rows - 1, near + (y & 1 ? 1 : -1))), a = near * cols, b = next * cols;
+    for (let x = 0; x < cols; x++) { cb[x] = blue[a + x] * 0.75 + blue[b + x] * 0.25 - 128; cr[x] = red[a + x] * 0.75 + red[b + x] * 0.25 - 128; }
+    for (let x = 0, i = y * wide; x < w; x++, i++, at += 4) {
+      const n = x >> 1, m = x & 1 ? (n + 1 < cols ? n + 1 : n) : n ? n - 1 : 0, l = light[i], u = cb[n] * 0.75 + cb[m] * 0.25, v = cr[n] * 0.75 + cr[m] * 0.25;
+      data[at] = l + 1.402 * v;
+      data[at + 1] = l - 0.344136 * u - 0.714136 * v;
+      data[at + 2] = l + 1.772 * u;
+      data[at + 3] = 255;
+    }
+  }
+  return { w, h, data };
 }

@@ -215,44 +215,58 @@ export class OwnSection extends PictureDemo {
   /** The reader's picture is kept here, and not with the others, so that the last one can be forgotten. */
   fetchMade(name) { return name === "own" ? Promise.resolve(this.own) : super.fetchMade(name); }
 
-  /** Ask the other thread for a JPEG, one at a time. Whatever was asked for meanwhile comes next. */
-  ask(made) {
-    const { quality, full } = this.state;
-    if (this.busy || (this.result?.made === made && this.result.quality === quality && this.result.full === full)) return;
+  /** Ask the other threads for a JPEG, one at a time. Whatever was asked for meanwhile comes next. */
+  async ask(made) {
+    const { quality, full, view } = this.state, lost = view === "lost", was = this.result;
+    if (this.busy || (was?.made === made && was.quality === quality && was.full === full && (was.lost || !lost))) return;
     this.busy = true;
-    if (!this.worker) {
-      this.worker = new Worker(new URL("./own-worker.js", import.meta.url), { type: "module" });
-      this.worker.onerror = e => { console.error(e.message); this.$(".note").textContent = "Something went wrong while making the JPEG. Try a smaller picture."; };
-    }
-    this.worker.onmessage = ({ data }) => {
-      this.busy = false;
-      this.result = { ...data, ...this.asked, shown: null };
-      this.schedule();
-    };
-    const { w, h, data } = made.picture;
-    this.worker.postMessage({ quality, full, picture: this.sent === made ? null : { w, h, data } });
+    const { w, h, data } = made.picture, fresh = this.sent !== made;
+    // Each strip is a multiple of 128 pixels high. That's 8 or 16 rows of squares, and the safety marks count in eights,
+    // so the strips can be joined just as they are.
+    const threads = Math.min(4, navigator.hardwareConcurrency || 2, Math.ceil(h * w / 100000)), tall = Math.ceil(h / threads / 128) * 128, strips = [];
+    for (let y = 0; y < h; y += tall) strips.push(y);
+    this.workers ??= [];
     this.sent = made;
-    this.asked = { made, quality, full };
+    try {
+      const parts = await Promise.all(strips.map((y, i) => new Promise((done, fail) => {
+        const worker = this.workers[i] ??= new Worker(new URL("./own-worker.js", import.meta.url), { type: "module" });
+        worker.onmessage = e => done(e.data);
+        worker.onerror = e => fail(new Error(e.message));
+        const top = Math.max(0, y - 16), high = Math.min(tall, h - y), end = Math.min(h, y + high + 16);
+        worker.postMessage({ quality, full, lost, strip: fresh ? { picture: { w, h: end - top, data: data.slice(top * w * 4, end * w * 4) }, above: y - top, h: high } : null });
+      })));
+      const pieces = [parts[0].file.slice(0, parts[0].start)], head = pieces[0];
+      for (let i = 0; i < head.length; i++) if (head[i] === 255 && head[i + 1] === 0xc0) { head[i + 5] = h >> 8; head[i + 6] = h & 255; break; }  // the whole height, not the first strip's
+      parts.forEach(({ file, start }, i) => pieces.push(file.subarray(start, -2), Uint8Array.of(255, i === parts.length - 1 ? 0xd9 : 0xd7)));
+      const draw = key => {
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        parts.forEach((p, i) => ctx.putImageData(new ImageData(p[key], w), 0, strips[i]));
+        return canvas;
+      };
+      this.result = { made, quality, full, file: new Blob(pieces, { type: "image/jpeg" }), change: parts.reduce((sum, p) => sum + p.change, 0) / (w * h * 3), jpeg: draw("after"), lost: lost && draw("lost") };
+    } catch (e) {
+      console.error(e);
+      this.words = "Something went wrong while making the JPEG. Try a smaller picture.";
+      this.result = { made, quality, full, lost: true, failed: true };
+    }
+    this.busy = false;
+    this.schedule();
   }
 
   show(made) {
     this.ask(made);
     if (!this.words.startsWith("Opening")) this.$(".note").textContent = this.words;
-    const { picture, image, before } = made, { w, h } = picture, { view } = this.state, result = this.result?.made === made ? this.result : null;
+    const { picture, image, before } = made, { w, h } = picture, { view } = this.state, result = this.result?.made === made && !this.result.failed ? this.result : null;
     this.saver.disabled = !result;
-    if (result && result.shown !== view) {
-      const { after } = result, data = view === "lost" ? after.data.slice() : after.data;
-      if (view === "lost") for (let i = 0; i < data.length; i++) if ((i & 3) < 3) data[i] = 128 + (picture.data[i] - data[i]) * 4;
-      result.image = view === "original" ? image : bitmap({ w, h, data });
-      result.jpeg = view === "jpeg" ? result.image : result.jpeg ?? bitmap(after);
-      result.shown = view;
-    }
     // Any shape of picture, but never so tall that the buttons are off the screen.
     const canvas = this.chart("picture");
     canvas.style.aspectRatio = `${Math.max(w / h, 0.8)}`;
     const [ctx, cw, ch] = prepare(canvas), by = Math.min(cw / w, ch / h), left = (cw - w * by) / 2, top = (ch - h * by) / 2;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(result?.image ?? image, left, top, w * by, h * by);
+    ctx.drawImage((view === "jpeg" && result?.jpeg) || (view === "lost" && (result?.lost || result?.jpeg)) || image, left, top, w * by, h * by);
     const part = Math.min(48, w, h), place = (share, room, all, from) => Math.round(Math.max(0, Math.min(all - part, (share * room - from) / by - part / 2)));
     const x = place(this.state.x, cw, w, left), y = place(this.state.y, ch, h, top);
     outline(ctx, left + x * by, top + y * by, part * by, part * by);
@@ -260,8 +274,8 @@ export class OwnSection extends PictureDemo {
     this.out("shape", `${number(w)} × ${number(h)}`);
     this.out("before", before ? size(before) : "Made here");
     this.out("raw", size(w * h * 3));
-    this.out("jpeg", result ? size(result.file.length) : "…");
-    this.out("ratio", result ? `${(w * h * 3 / result.file.length).toFixed(1)} times` : "…");
+    this.out("jpeg", result ? size(result.file.size) : "…");
+    this.out("ratio", result ? `${(w * h * 3 / result.file.size).toFixed(1)} times` : "…");
     this.out("change", result ? `${result.change.toFixed(1)} out of 255` : "…");
   }
 }

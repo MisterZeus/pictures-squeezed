@@ -374,6 +374,30 @@ def own_pictures(b):
 
 
 @check
+def strips_join_up(b):
+    """A picture done in strips must give the very file, and picture, that one thread gives."""
+    page = b.open(bypass_csp=True)
+    page.evaluate("Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8 })")
+    visit(page, "own")
+    for w, h in ((700, 1101), (333, 640), (1201, 500), (40, 30)):
+        give(page, "a.png", picture_file(w, h, "PNG"))
+        for full in (False, True):
+            page.set_checked("#own input[type=checkbox]", full)
+            page.wait_for_timeout(1500)
+            with page.expect_download() as d:
+                page.click("#own button:text-is('Download .jpg')")
+            file = Path(d.value.path()).read_bytes()
+            whole = page.evaluate("""async ([w, h, full]) => { const J = await import('./js/jpeg.js'), data = new Uint8ClampedArray(w * h * 4);
+              for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { for (let k = 0; k < 3; k++) data[i + k] = (x * 5 + y * (3 + k)) % 256; data[i + 3] = 255; }
+              const a = J.analyse({ w, h, data }, !full), s = J.squeeze(a, 60, { restart: true }), after = J.rebuild(a, s).data; let sum = 0;
+              for (let i = 0; i < data.length; i++) sum += Math.abs(data[i] - after[i]);
+              return [Array.from(s.file), (sum / (w * h * 3)).toFixed(1)]; }""", [w, h, full])
+            assert file == bytes(whole[0]), (w, h, full, len(file), len(whole[0]))
+            assert out(page, "own", "change").startswith(whole[1] + " "), (out(page, "own", "change"), whole[1])
+            assert Image.open(io.BytesIO(file)).convert("RGB").size == (w, h)
+
+
+@check
 def altered_pixels_are_noticed(b):
     page = b.open()
     page.evaluate("""() => { const real = CanvasRenderingContext2D.prototype.getImageData;
