@@ -19,6 +19,11 @@
   <meta property="og:url" content="https://greeky.org/pictures-squeezed/">
   <meta property="og:title" content="Pictures, Squeezed: an interactive guide to JPEG">
   <meta property="og:description" content="See how a JPEG throws most of a photo away, and why you rarely notice: an interactive guide in plain English.">
+  <meta property="og:image" content="https://greeky.org/pictures-squeezed/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Tatty the cat in four strips. The first is all big squares, and each has more detail than the last, until she's perfect. Beside her, the title Pictures, Squeezed">
+  <meta name="twitter:card" content="summary_large_image">
   <!-- Every module main.js leads to, so they download together. Add new ones here. -->
   <link rel="modulepreload" href="js/abbr-tips.js">
   <link rel="modulepreload" href="js/address.js">
@@ -239,7 +244,7 @@
         <p>Press <em>Save 100 times</em>. It changes at first, and then it stops. The numbers were already rounded, so rounding them in the same way again changes almost nothing.</p>
         <p>Now choose <em>Moved each time</em>, and do it again. This time, the picture moves a little before each save, so it's cut into different squares. Every save rounds a new set of numbers, and the damage piles up. Poor Tatty.</p>
         <p>That's what happens to a picture that's shared, cropped, shrunk and shared again, for years. Just opening and looking at a JPEG does no harm at all.</p>
-        <p class="hint">Try it with other qualities. Even at 90, the moved one never settles. Keep an original, and edit that.</p>
+        <p class="hint">Try it with other qualities. Even at 90, the moved one is still getting worse at the end. Keep an original, and edit that.</p>
         <details class="extra">
           <summary>The technical bit</summary>
           <p>Here, “moved” means 1 to 15 pixels right and down, a different amount each time, and moved back afterwards so that you can compare. What goes off one edge comes back on the other.</p>
@@ -282,7 +287,7 @@
           <summary>The technical bit</summary>
           <p>The PNG and QOI files are really made on this page. PNG uses your browser's own <a href="https://en.wikipedia.org/wiki/Deflate">DEFLATE</a>, so sizes can differ a little between browsers. A program that tries harder could make the PNG somewhat smaller, but not eight times.</p>
           <p>QOI is bigger than PNG here. Its point is to be simple and quick, as <a href="https://greeky.org/quite-ok-formats/">Quite OK Formats</a> explains.</p>
-          <p>Newer formats such as WebP, AVIF and JPEG XL beat JPEG at photos, and can also be perfect.</p>
+          <p>Newer formats such as WebP, AVIF and JPEG XL usually beat JPEG at photos, and can also be perfect.</p>
         </details>
       </div>
     </section>
@@ -297,7 +302,7 @@
         <p class="hint">Turn <em>Rounding</em> up to Brutal to make it obvious. You can switch while it plays.</p>
         <details class="extra">
           <summary>The technical bit</summary>
-          <p>A piece is 256 samples, or 16 thousandths of a second. In pieces, this is the DCT that JPEG uses, in one dimension. Overlapping, it's its cousin, the <a href="https://en.wikipedia.org/wiki/Modified_discrete_cosine_transform">modified discrete cosine transform</a>, or MDCT.</p>
+          <p>A piece is 256 samples, or 16 thousandths of a second. In pieces, this is the DCT that JPEG uses, in one dimension. Overlapping, it's a close cousin, the <a href="https://en.wikipedia.org/wiki/Modified_discrete_cosine_transform">modified discrete cosine transform</a>, or MDCT.</p>
           <p>This is only the core of the idea. Opus overlaps by much less than this, chooses the size of its pieces, and rounds by what ears can notice. It also has a different way to handle speech. <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a> goes through it all.</p>
           <p>Pictures can overlap too. JPEG XR, a much later and little-used format, does so to hide its squares. Most newer formats smooth the edges over afterwards instead.</p>
         </details>
@@ -321,7 +326,7 @@
       </div>
     </section>
 
-    <p class="next">That's JPEG: cheap colour, little squares, and a lot of rounding. For another way in, try <a href="https://parametric.press/issue-01/unraveling-the-jpeg/">Unraveling the JPEG</a>, which inspired this page. If you liked this, try <a href="https://greeky.org/quite-ok-formats/">Quite OK Formats</a> (QOI and QOA), <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a> (Opus) or <a href="https://greeky.org/colour-dots/">Colour Dots</a> (mixing colours).</p>
+    <p class="next">That's JPEG: cheap colour, little squares, and a lot of rounding. For another way in, try <a href="https://parametric.press/issue-01/unraveling-the-jpeg/">Unraveling the JPEG</a>, which inspired this page. Our other pages include <a href="https://greeky.org/quite-ok-formats/">Quite OK Formats</a> (QOI and QOA), <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a> (Opus) and <a href="https://greeky.org/colour-dots/">Colour Dots</a> (mixing colours).</p>
   </main>
 
   <footer class="site-footer">

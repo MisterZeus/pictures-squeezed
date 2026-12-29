@@ -12,6 +12,7 @@ import base64
 import functools
 import http.server
 import io
+import re
 import shutil
 import struct
 import subprocess
@@ -167,11 +168,11 @@ def files_open_again(b):
     got = b.open(bypass_csp=True).evaluate("""async () => {
       const J = await import('./js/jpeg.js'), P = await import('./js/pictures.js'), bad = [];
       for (const name in P.PICTURES) for (const halved of [true, false]) for (const restart of [true, false]) for (const q of [1, 50, 100]) {
-        const s = J.squeeze(J.analyse(await P.getPicture(name), halved), q, { restart }), [, back] = J.open(s.file);
+        const s = J.squeeze(J.analyse(await P.getPicture(name), halved), q, { restart }), [, back] = J.openJpeg(s.file);
         if (s.rounded.some((list, k) => list.some((v, i) => v !== back.rounded[k][i]))) bad.push([name, halved, restart, q]);
       }
       const { file, start } = J.squeeze(J.analyse(await P.getPicture('tatty')), 50, { restart: true });
-      for (let i = 0; i < 150; i++) { const f = file.slice(); for (let k = 0; k <= i % 5; k++) f[start + (i * 7919 + k * 104729) % (file.length - start)] ^= 1 << (i % 8); J.open(f); }
+      for (let i = 0; i < 150; i++) { const f = file.slice(); for (let k = 0; k <= i % 5; k++) f[start + (i * 7919 + k * 104729) % (file.length - start)] ^= 1 << (i % 8); J.openJpeg(f); }
       return bad; }""")
     assert not got, got
 
@@ -405,6 +406,36 @@ def altered_pixels_are_noticed(b):
     visit(page, "own")
     give(page, "a.jpg", picture_file(80, 60, "JPEG"))
     assert "slightly changes the pixels" in note(page), note(page)
+
+
+# --- the code itself --------------------------------------------------------------
+
+SHARED = {"abbr-tips.js", "address.js", "controls.js", "csp-report.js", "demo.js", "png.js", "qoi.js"}  # kept in step with the sibling projects
+
+
+@check
+def code_is_readable(b):
+    """What a machine can check of our own code: files and functions say what they're for, and nothing
+    is too long, or has a pile of nameless arguments. The rest, such as good names, needs a person to read it."""
+    problems = []
+    for path in sorted((ROOT / "js").glob("*.js")):
+        if path.name in SHARED:
+            continue
+        lines = path.read_text().split("\n")
+        if not lines[0].startswith("// "):
+            problems.append(f"{path.name} doesn't start by saying what it's for")
+        for n, line in enumerate(lines, 1):
+            where = f"{path.name}:{n}"
+            if len(line) > 160 and "hex(" not in line:
+                problems.append(f"{where} is {len(line)} characters long")
+            found = re.match(r"export (?:async )?function (\w+)\((.*)\) \{", line)
+            if found:
+                name, arguments = found.groups()
+                if not lines[n - 2].rstrip().endswith("*/") and name not in ("initHero", "themeColours", "prepare"):
+                    problems.append(f"{where} {name} has no comment")
+                if len(re.sub(r"\{.*?\}|\[.*?\]", "", arguments).split(",")) > 7:
+                    problems.append(f"{where} {name} has too many arguments")
+    assert not problems, "; ".join(problems)
 
 
 # --- the page ---------------------------------------------------------------------

@@ -1,0 +1,20 @@
+# Pictures, Squeezed
+
+> An interactive, scrollable page that shows how JPEG makes a photo many times smaller by throwing most of it away, in plain English. Free, makes real .jpg files in the browser, no sign-up.
+
+Each section has a live demo. Part 1 covers the quality setting, brightness and colour (YCbCr and chroma subsampling), 8 by 8 blocks, the 64 patterns of the discrete cosine transform, quantisation, zigzag order, run lengths and Huffman codes bit by bit, and a map of how many bytes each block takes. Part 2 shows why writing goes fuzzy (ringing), what happens to a JPEG saved 100 times (it settles, unless the picture moves between saves), and what one flipped bit does, with and without restart markers. Part 3 measures JPEG against PNG and QOI, plays a tune cut into blocks to compare JPEG with audio codecs that overlap theirs (MDCT), and lets readers squeeze their own pictures, which never leave their device. Optional fold-outs give the real terms.
+
+It was inspired by Unraveling the JPEG by Omar Shehata, who had no part in the page. The cat is called Tatty.
+
+## Links
+
+- [Pictures, Squeezed](https://greeky.org/pictures-squeezed/): The page itself.
+- [Source code](https://github.com/MisterZeus/pictures-squeezed): GitHub repository.
+- [Unraveling the JPEG](https://parametric.press/issue-01/unraveling-the-jpeg/): The page that inspired this one, where you edit the numbers inside a JPEG.
+- [The JPEG standard](https://www.w3.org/Graphics/JPEG/itu-t81.pdf): ITU-T T.81.
+- [Quite OK Formats](https://greeky.org/quite-ok-formats/): The same kind of page about QOI and QOA.
+- [Sound, Squeezed](https://greeky.org/sound-squeezed/): The same kind of page about Opus.
+
+## Optional
+
+- [Greeky's other tools](https://greeky.org/llms.txt)

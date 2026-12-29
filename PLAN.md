@@ -1,6 +1,6 @@
 # Pictures, Squeezed: Project Plan
 
-> Status: all 13 sections built, 2026-12-29. Not listed on greeky.org yet.
+> Status: live, and listed on greeky.org. All 13 sections built, 2026-12-29.
 
 ## 1. Decisions
 
@@ -52,8 +52,13 @@
   with restart markers after each row, so the strips join without being packed again. Nothing is kept or sent.
 - **No WebAssembly.** It was considered for section 13, 2026-12-29, but would need a looser security policy and a second encoder to keep in
   step. Skipping zeros, reusing memory and sharing the work out are enough instead. On two cores, a move of the slider went from about 340 to 200 ms for 1,500 by 2,000 pixels; more cores do better.
-- **`squeeze` can report each piece that it packs** (`tell`), which sections 6, 7 and 10 use.
+- **`squeeze` can report each piece that it packs** (`onPiece`), which sections 6, 7 and 10 use.
 - **Sections 3 to 7 share one chosen square**, and its picture.
+
+- **Review, 2026-12-29.** In Chrome at a quarter of a desktop's speed, 390 px wide, with 1.6 Mb/s and 150 ms delay: first text at 0.6 s, and
+  nothing runs when idle. The longest wait is about 0.6 s at that speed, once, while section 11 makes its PNG files. Names were
+  gone through for readability, with the same bytes out for 48 files. Fixed: section 10's damage could begin a little before the marked square.
+- **The link-preview image** is made by `tools/og-image.html`.
 
 ## 4. Pictures
 
@@ -68,5 +73,5 @@
 |---|---|---|
 | 1 | The encoder, and sections 1 to 5 | Published. Quality sliders are smooth in Firefox on a phone |
 | 2 | Sections 6 to 10 | Published |
-| 3 | Sections 11 to 13 | Published, to be tried in Firefox on a phone |
-| 4 | Full review, link-preview image, `llms.txt`, and an entry on greeky.org | |
+| 3 | Sections 11 to 13 | Published. The buzz in section 12 and the slider in section 13 tried in Firefox on a phone |
+| 4 | Full review, link-preview image, `llms.txt`, and an entry on greeky.org | Done |

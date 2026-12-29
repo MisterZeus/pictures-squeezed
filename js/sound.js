@@ -9,7 +9,8 @@ export function tune() {
   const add = (from, pitch, long, loud, fade) => {
     for (let i = 0; i < long * RATE && from + i < x.length; i++) {
       const t = i / RATE, turn = 2 * Math.PI * pitch * t;
-      x[from + i] += loud * Math.min(1, t * 100) * Math.min(1, (long - t) * 50) * Math.exp(-t * fade) * (Math.sin(turn) + 0.35 * Math.sin(2 * turn) + 0.12 * Math.sin(3 * turn));
+      const level = loud * Math.min(1, t * 100) * Math.min(1, (long - t) * 50) * Math.exp(-t * fade);  // no clicks at either end
+      x[from + i] += level * (Math.sin(turn) + 0.35 * Math.sin(2 * turn) + 0.12 * Math.sin(3 * turn));
     }
   };
   notes.forEach((pitch, i) => add(Math.round(i * RATE / 4), pitch, Math.min(1, (notes.length - i) / 4), 0.3, 4));
@@ -17,15 +18,15 @@ export function tune() {
   return x;
 }
 
+const waveTables = {};
 /**
  * Cut a sound into pieces, turn each into amounts of 256 cosine waves, round those to multiples of `step`, and put it all
  * back together: { sound, zeros }. With `overlap`, each piece is twice as long, and fades in over the end of the last one.
  * Then the amounts are no more than before, but the joins are gone (the MDCT, with the usual sine-shaped fade).
  */
-const tables = {};
 export function squeezeSound(x, step, overlap) {
   const n = PIECE, long = overlap ? n * 2 : n, out = new Float32Array(x.length + n * 2);
-  const waves = tables[long] ??= Float32Array.from({ length: n * long }, (_, i) => {
+  const waves = waveTables[long] ??= Float32Array.from({ length: n * long }, (_, i) => {
     const k = Math.floor(i / long), t = i % long;
     return overlap ? Math.sqrt(2 / n) * Math.sin(Math.PI * (t + 0.5) / long) * Math.cos(Math.PI / n * (t + 0.5 + n / 2) * (k + 0.5))
       : Math.sqrt((k ? 2 : 1) / n) * Math.cos(Math.PI / n * (t + 0.5) * k);
