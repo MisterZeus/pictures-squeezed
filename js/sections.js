@@ -173,17 +173,18 @@ export class PatternsSection extends SquareDemo {
 /** 5. The rounding. */
 export class RoundingSection extends SquareDemo {
   show(made, c) {
-    const { picture, analysis } = made, { quality, view, list } = this.state, key = `${made.name} ${quality}`;
+    const { picture, analysis } = made, { quality, view, list } = this.state, key = [made.name, quality, view].join();
     if (this.key !== key) {
       this.squeezed = squeeze(analysis, quality);
-      const after = rebuild(analysis, this.squeezed);
-      this.images = { jpeg: bitmap(after), lost: bitmap({ ...after, data: after.data.map((v, i) => (i % 4 === 3 ? 255 : 128 + (picture.data[i] - v) * 4)) }) };
+      const after = rebuild(analysis, this.squeezed), { data } = after;
+      if (view === "lost") for (let i = 0; i < data.length; i++) if ((i & 3) < 3) data[i] = 128 + (picture.data[i] - data[i]) * 4;
+      this.shown = bitmap(after);
       let zeros = 0, all = 0;
-      for (const plane of this.squeezed.rounded) { all += plane.length; for (const v of plane) zeros += !v; }
+      for (const plane of this.squeezed.rounded) { all += plane.length; for (let i = 0; i < plane.length; i++) if (!plane[i]) zeros++; }
       this.zeros = zeros / all;
       this.key = key;
     }
-    const { light, amounts } = this.square(made, this.images[view]), divide = this.squeezed.divide[0];
+    const { light, amounts } = this.square(made, this.shown), divide = this.squeezed.divide[0];
     const from = (this.state.row * analysis.planes[0].cols + this.state.col) * 64, rounded = Array.from(this.squeezed.rounded[0].subarray(from, from + 64), v => v || 0);
     const after = addUp(rounded.map((v, i) => v * divide[i])).map(v => Math.max(0, Math.min(255, v)));
     sideBySide(this.chart("trio"), [[grey(light)], [grey(after)], [grey(light.map((v, i) => 128 + (v - after[i]) * 4))]]);
