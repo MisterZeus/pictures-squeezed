@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pictures, Squeezed: an interactive guide to JPEG</title>
+  <meta name="description" content="See how a JPEG throws most of a photo away, and why you rarely notice: an interactive guide in plain English.">
+  <!-- Before the policy: Chrome requests nothing below it until csp-report.js has run. -->
+  <link rel="stylesheet" href="style.css">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' data: https://greeky.goatcounter.com; connect-src 'self' https://greeky.report-uri.com https://greeky.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <script type="text/json" id="csp-report-uri">
+  {"keys" : ["blockedURI", "columnNumber", "disposition", "documentURI", "effectiveDirective", "lineNumber", "originalPolicy", "referrer", "sample", "sourceFile", "statusCode", "violatedDirective"],
+  "reportUri" : "https://greeky.report-uri.com/r/d/csp/enforce"}
+  </script>
+  <script src="js/csp-report.js"></script>
+  <link rel="canonical" href="https://greeky.org/pictures-squeezed/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://greeky.org/pictures-squeezed/">
+  <meta property="og:title" content="Pictures, Squeezed: an interactive guide to JPEG">
+  <meta property="og:description" content="See how a JPEG throws most of a photo away, and why you rarely notice: an interactive guide in plain English.">
+  <!-- Every module main.js leads to, so they download together. Add new ones here. -->
+  <link rel="modulepreload" href="js/abbr-tips.js">
+  <link rel="modulepreload" href="js/address.js">
+  <link rel="modulepreload" href="js/charts.js">
+  <link rel="modulepreload" href="js/controls.js">
+  <link rel="modulepreload" href="js/demo.js">
+  <link rel="modulepreload" href="js/hero.js">
+  <link rel="modulepreload" href="js/jpeg.js">
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/picture-demo.js">
+  <link rel="modulepreload" href="js/pictures.js">
+  <link rel="modulepreload" href="js/qoi.js">
+  <link rel="modulepreload" href="js/sections.js">
+  <script data-goatcounter="https://greeky.goatcounter.com/count" async
+    src="https://gc.zgo.at/count.v5.js"
+    integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
+    crossorigin="anonymous"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath fill=%22%23b0246b%22 d=%22M1 1h14v14H1z%22/%3E%3Cpath fill=%22%23f7b7d3%22 d=%22M4 1h2v14H4zM10 1h2v14h-2z%22/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="hero">
+  <a class="source-link" href="https://github.com/MisterZeus/pictures-squeezed"><svg
+      aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor"
+        d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>Source code</a>
+    <h1>Pictures, Squeezed</h1>
+    <canvas class="hero-picture" aria-hidden="true"></canvas>
+    <div class="hero-card">
+      <p>How JPEG throws most of a photo away, and why you rarely notice.</p>
+    </div>
+  </header>
+
+  <main>
+    <noscript><p class="no-js">This page's demos need JavaScript, which is switched off. You can still read the text.</p></noscript>
+    <details class="contents">
+      <summary>Contents</summary>
+      <nav aria-label="Contents">
+        <p><a href="#squeeze">Part 1: How it squeezes</a></p>
+        <ol>
+          <li><a href="#damage">Spot the damage</a></li>
+          <li><a href="#colour">Colour is cheap</a></li>
+          <li><a href="#squares">Little squares</a></li>
+          <li><a href="#patterns">Sixty-four patterns</a></li>
+          <li><a href="#rounding">The rounding</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <p class="intro">This page was inspired by <a href="https://parametric.press/issue-01/unraveling-the-jpeg/">Unraveling the JPEG</a> by Omar Shehata, which lets you take a JPEG apart by editing the numbers inside it. His page starts with a finished file and works backwards. This one starts with a picture, and squeezes it. If you enjoy one, try the other.</p>
+
+    <div class="part" id="squeeze">
+      <h2>Part 1: How it squeezes</h2>
+      <p>Four steps, and only two of them lose much.</p>
+    </div>
+
+    <section class="demo" id="damage" data-section="damage">
+      <div class="text">
+        <h3>1. Spot the damage</h3>
+        <p>To a computer, a picture is a grid of <abbr title="The tiny squares of one colour that make up a picture">pixels</abbr>. Each is three numbers, for how much red, green and blue it has. Stored plainly, this photo takes 518 kB.</p>
+        <p>A <strong>JPEG</strong> makes it many times smaller by throwing things away. How much goes is up to whoever saves it, and programs call that the <em>quality</em>. Slide it down, and watch the size.</p>
+        <p>At 90 you'd struggle to tell the two close-ups apart. By 15 there are smudges around the edges and faint squares in the smooth parts. At 1 it's a mess, but you can still tell what it is.</p>
+        <p>The rest of this page is about how JPEG chooses what to throw away, and where those squares come from.</p>
+        <p class="hint">Tap the picture to move the close-up, or use the buttons. Everything here comes from a real JPEG file, made on this page. <em>Download</em> it and open it anywhere.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>JPEG is a standard from 1992, by the Joint Photographic Experts Group. This page has its own encoder, which makes ordinary “baseline” files with colour at half size (4:2:0) and the <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf">standard</a>'s example tables.</p>
+          <p>Quality isn't part of the standard. The scale from 1 to 100 here is the one from <a href="https://ijg.org/">libjpeg</a>, which many programs share, but not all: one program's 80 can be another's 60. It isn't a percentage of anything.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="colour" data-section="colour">
+      <div class="text">
+        <h3>2. Colour is cheap</h3>
+        <p>Your eyes are much better at seeing changes in brightness than changes in colour. JPEG makes good use of that.</p>
+        <p>First it turns red, green and blue into three other numbers: one for <em>brightness</em>, and two for colour. Nothing is saved yet, as it's still three numbers for each pixel. But now the colour can be treated differently.</p>
+        <p>Blur the colour, and the photo hardly changes. Now blur the brightness by the same amount.</p>
+        <p>So most JPEGs keep every pixel's brightness, but only one colour for every 2 × 2 pixels. Half the numbers are gone, and hardly anyone notices.</p>
+        <p class="hint">Try the shopping list too. Red writing is where cheap colour shows.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>The three numbers are called Y, Cb and Cr. Y is brightness, weighted because green looks brighter to us than red, and red than blue. Cb and Cr say how blue and how red a pixel is, compared with its brightness.</p>
+          <p>Keeping less colour is called <a href="https://en.wikipedia.org/wiki/Chroma_subsampling">chroma subsampling</a>. One colour for 2 × 2 pixels is 4:2:0. JPEGs of the best quality often skip this step. Bigger blurs than 2 × 2 are only here to make the point.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="squares" data-section="squares">
+      <div class="text">
+        <h3>3. Little squares</h3>
+        <p>Next, JPEG cuts the picture into squares of 8 × 8 pixels. From here on, each is squeezed on its own. In a badly squeezed JPEG, these are the squares you can see.</p>
+        <p>Why so small? Because in a little square, not much happens. A patch of sky or blurry background is almost one shade. Even in busy fur, the pixels tend to change gradually, and not at random.</p>
+        <p>So 64 separate numbers is a wasteful way to describe one. The next section has a better way.</p>
+        <p class="hint">Tap the picture to choose a square, or use the sliders. Your square stays chosen in the next two sections.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>This shows the brightness only. The two colours are cut into 8 × 8 squares as well. As they're stored at half size, each of theirs covers 16 × 16 pixels of the picture.</p>
+          <p>If a picture's sides aren't a multiple of 8 (or 16, with colour at half size), the encoder fills in the last squares, and the file says where to trim them.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="patterns" data-section="patterns">
+      <div class="text">
+        <h3>4. Sixty-four patterns</h3>
+        <p>Here's the clever part. There are 64 patterns, shown in the big grid. <em>Any</em> square, of anything, can be made by adding them together in the right amounts.</p>
+        <p>The first pattern is flat, and sets the overall shade. The next few are broad and soft. Towards the bottom right they get finer and finer.</p>
+        <p>Press <em>Build it</em>, and watch your square appear. <em>Adding this</em> is the newest pattern, in just the amount that this square needs. In the big picture, every other square is being built in the same way, each with amounts of its own.</p>
+        <p>Notice how early it starts to look right. The broad patterns do most of the work, and the fine ones often add almost nothing. Choose <em>This square's amounts</em>: most tiles are nearly blank.</p>
+        <p>So we've swapped 64 numbers for 64 other numbers, which doesn't sound like progress. But now a few of them matter a lot, and the rest hardly at all.</p>
+        <p class="hint">Compare the eye with the background, and with the writing on the shopping list.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>This is the <a href="https://en.wikipedia.org/wiki/Discrete_cosine_transform">discrete cosine transform</a>, or DCT. Each pattern is a cosine wave across, multiplied by one down. The amounts are called coefficients.</p>
+          <p>Nothing is lost here, apart from tiny rounding errors: with all 64, you get the square back. (The big picture's colour is already at half size, as in section 2.) The patterns are added in a zigzag from the top left, which is also the order that a JPEG stores them in.</p>
+          <p>In <em>This square's amounts</em>, the tiles are drawn stronger than they really are, and faint ones most of all. Otherwise you'd see very few.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="demo" id="rounding" data-section="rounding">
+      <div class="text">
+        <h3>5. The rounding</h3>
+        <p>This is where most of the loss happens, and it's only division. JPEG divides each amount by a number, and rounds the answer. To open the file, it multiplies back.</p>
+        <p>Say an amount is 37, and we divide by 16. That's 2.3, which rounds to 2. Later, 2 × 16 gives 32: close, but not the same. If the amount was 5, it rounds to 0, and that pattern is gone.</p>
+        <p>Look at <em>Divide by</em>. The numbers are smaller at the top left, and mostly get bigger towards the bottom right. Fine patterns are rounded roughly, because your eyes are bad at judging them.</p>
+        <p>The quality slider changes those numbers, and nothing else. Lower quality divides by more, so more of the answers are 0. A long run of zeros takes hardly any space, and <em>that's</em> why the file is small.</p>
+        <p>Now you can see where the squares come from. Each is rounded on its own, so neighbours stop matching at the edges.</p>
+        <p class="hint">Choose <em>What was lost</em> to see everything this JPEG threw away. Plain grey means nothing was. It's mostly edges and fine texture.</p>
+        <details class="extra">
+          <summary>The technical bit</summary>
+          <p>This step is called quantisation. The numbers to divide by are the standard's example table, scaled by the quality. They're stored in the file, so any program can multiply back. Colour has its own table, with bigger numbers.</p>
+          <p>The little squares and the 64 amounts show brightness only. <em>What was lost</em> covers colour too, including what went when it was halved in section 2. Both views of the loss are made 4 times stronger.</p>
+        </details>
+      </div>
+    </section>
+
+    <p class="next">Still to come: how the numbers are packed into a file, why writing goes fuzzy, and what happens if you save a JPEG again and again. If you liked this, try <a href="https://greeky.org/quite-ok-formats/">Quite OK Formats</a> (QOI and QOA), <a href="https://greeky.org/sound-squeezed/">Sound, Squeezed</a> (Opus) or <a href="https://greeky.org/colour-dots/">Colour Dots</a> (mixing colours).</p>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      Made by <a href="https://greeky.org/">Greeky</a>, along with some other
+      small tools. The <a href="https://github.com/MisterZeus/pictures-squeezed">source
+      code</a> is on GitHub. Inspired by <a href="https://parametric.press/issue-01/unraveling-the-jpeg/">Unraveling the JPEG</a> by Omar Shehata, who had
+      no part in this page. The <a href="https://commons.wikimedia.org/wiki/File:Red_fox_furbearing_mammal.jpg">fox</a> is by
+      Lissa Haggblom, U.S. Fish and Wildlife Service, and is in the public domain.
+    </p>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

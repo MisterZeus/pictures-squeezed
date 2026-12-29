@@ -1,0 +1,59 @@
+# Pictures, Squeezed: Project Plan
+
+> Status: milestone 1 (sections 1 to 5) built as a prototype, 2026-12-29. Not listed on greeky.org yet.
+
+## 1. Decisions
+
+| Question | Decision |
+|---|---|
+| Name | Pictures, Squeezed |
+| Credit | An homage to [Unraveling the JPEG](https://parametric.press/issue-01/unraveling-the-jpeg/) by Omar Shehata, named and linked near the top, in the footer and in section 10 |
+| Encoder | Our own, in JavaScript, from the standard. Baseline, colour at half size, example tables, libjpeg's quality scale |
+| Pictures | One photo, one with writing, one drawn in code. The fox stands in until there's a photo of Tatty the cat |
+| Accent colour | Raspberry. The plan said green, but Sound, Nibbled is already a green |
+| Section 4 | The whole picture builds along with the chosen square, as one square alone meant little |
+| Licence | Mozilla Public License 2.0 |
+
+## 2. Page structure
+
+### Part 1: how it squeezes
+
+1. **Spot the damage.** Quality, a close-up and the real size.
+2. **Colour is cheap.** Blur the colour, then the brightness.
+3. **Little squares.** Look inside any 8 by 8 square.
+4. **Sixty-four patterns.** Build a square, and the picture, one pattern at a time.
+5. **The rounding.** Where most of the loss happens, and what was lost.
+6. **Packing it up.** Zigzag, runs of zeros, short codes.
+7. **Where the bytes went.** A running total.
+
+### Part 2: why does this picture look terrible?
+
+8. **Text and line art.**
+9. **Save it again and again.** At the same settings it mostly settles after a few saves. Shifting it by a pixel each time should keep it getting worse. To be tested.
+10. **Damaged files.** With a second link to Unraveling the JPEG, where you can edit the numbers by hand.
+
+### Part 3: comparisons
+
+11. **JPEG against PNG and QOI.** 12. **Pictures and sound** (what it shares with Opus). 13. **Try your own picture.**
+
+## 3. Technical notes
+
+- **Checked against libjpeg** (through Pillow), 2026-12-29: files are within 2% of its size for the fox, and its pixels are
+  within 6 of ours, and 0.6 on average. FFmpeg opens them all without complaint.
+- **Sections 3 to 5 share one chosen square**, and its picture.
+
+## 4. Pictures
+
+| File | What | By |
+|---|---|---|
+| `fox.qoi` | [Red fox](https://commons.wikimedia.org/wiki/File:Red_fox_furbearing_mammal.jpg), public domain. Copied from Quite OK Formats | Lissa Haggblom, U.S. Fish and Wildlife Service |
+| `list.qoi` | A made-up shopping list, in DejaVu Sans | This project |
+
+## 5. Milestones
+
+| # | Milestone | State |
+|---|---|---|
+| 1 | The encoder, and sections 1 to 5 | Prototype, to be tried in Firefox on a phone |
+| 2 | Sections 6 to 10 | |
+| 3 | Sections 11 to 13 | |
+| 4 | Full review, link-preview image, `llms.txt`, and an entry on greeky.org | |

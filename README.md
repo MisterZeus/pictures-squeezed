@@ -1,0 +1,46 @@
+# Pictures, Squeezed
+
+A scrollable, interactive web page that shows, in plain English, how a JPEG throws most of a photo away, and
+why you rarely notice. Inspired by [Unraveling the JPEG](https://parametric.press/issue-01/unraveling-the-jpeg/)
+by Omar Shehata, which takes a finished JPEG apart. This page starts with a picture, and squeezes it.
+Sibling to [Quite OK Formats](https://github.com/MisterZeus/quite-ok-formats) and
+[Sound, Squeezed](https://github.com/MisterZeus/sound-squeezed).
+
+Sections 1 to 5 are built, as a prototype. See [PLAN.md](PLAN.md) for the rest.
+
+No build step. ES modules need HTTP, so to run it locally:
+
+```sh
+python3 -m http.server
+# then open http://localhost:8000
+```
+
+## Code layout
+
+| File | Role |
+|---|---|
+| `js/main.js` | What each section starts with, and its layout |
+| `js/jpeg.js` | JPEG: the encoder, and the way back to a picture. No DOM, no dependencies |
+| `js/sections.js` | Sections 1 to 5 |
+| `js/picture-demo.js` | Shared by all sections: loading, layout, taps |
+| `js/pictures.js`, `js/qoi.js` | The pictures: drawn in code, or opened from `photos/` |
+| `js/charts.js` | Drawing helpers |
+| `js/hero.js` | The landscape in the header |
+| `js/demo.js`, `js/controls.js`, `js/address.js`, `js/abbr-tips.js`, `js/csp-report.js` | Shared with the sibling projects |
+
+## Checks
+
+`tests/check.py` tests the encoder and every section in Chrome, at four widths. Pillow must open our files and get
+nearly the same pixels as the page shows. If FFmpeg is installed, it must open them too.
+
+```sh
+pip install playwright pillow   # once; it uses the Chrome you already have
+python3 tests/check.py          # all of them
+python3 tests/check.py jump     # only checks with "jump" in their name
+```
+
+It only tries Chrome. Test on a real phone too.
+
+## Licence
+
+[Mozilla Public License 2.0](LICENSE). The fox photo is in the public domain; its source is in [PLAN.md](PLAN.md).
