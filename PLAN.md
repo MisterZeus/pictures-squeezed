@@ -58,7 +58,7 @@
 
 | # | Milestone | State |
 |---|---|---|
-| 1 | The encoder, and sections 1 to 5 | Built, to be tried in Firefox on a phone |
+| 1 | The encoder, and sections 1 to 5 | Published. Quality sliders are smooth in Firefox on a phone |
 | 2 | Sections 6 to 10 | Built, to be tried in Firefox on a phone |
 | 3 | Sections 11 to 13 | |
 | 4 | Full review, link-preview image, `llms.txt`, and an entry on greeky.org | |

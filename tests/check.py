@@ -254,8 +254,9 @@ def costs_as_the_text_says(b):
     share = lambda name: int(out(page, "cost", name).split("(")[1].strip("%)"))
     assert 88 <= share("light") <= 93, share("light")
     cost = {}
-    for spot in ("Sofa", "Bib"):
-        page.click(f"#cost .spots button:text-is('{spot}')")
+    box = page.locator("#cost canvas[data-chart=picture]").bounding_box()
+    for spot, x, y in (("Sofa", 0.13, 0.392), ("Bib", 0.494, 0.806)):
+        page.click("#cost canvas[data-chart=picture]", position={"x": x * box["width"], "y": y * box["height"]})
         page.wait_for_timeout(200)
         cost[spot] = float(out(page, "cost", "here").split()[0])
     assert 2.5 < cost["Sofa"] / cost["Bib"] < 3.5, cost

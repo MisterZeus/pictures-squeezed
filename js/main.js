@@ -92,7 +92,6 @@ const SECTIONS = {
     layout: [
       { chart: "picture", label: "The picture, or how many bytes each square takes" },
       { buttons: { cost: "Bytes used", picture: "The picture" }, key: "view" },
-      { spots: true },
       { controls: [quality] },
       { chart: "bars", type: "bars", label: "The size after each step", caption: "The size after each step, counting a byte for each number until they're packed." },
     ],
