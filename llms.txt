@@ -12,6 +12,7 @@ It was inspired by Unraveling the JPEG by Omar Shehata, who had no part in the p
 - [Source code](https://github.com/MisterZeus/pictures-squeezed): GitHub repository.
 - [Unraveling the JPEG](https://parametric.press/issue-01/unraveling-the-jpeg/): The page that inspired this one, where you edit the numbers inside a JPEG.
 - [The JPEG standard](https://www.w3.org/Graphics/JPEG/itu-t81.pdf): ITU-T T.81.
+- [Pictures, Intact](https://greeky.org/pictures-intact/): The same kind of page about PNG.
 - [Quite OK Formats](https://greeky.org/quite-ok-formats/): The same kind of page about QOI and QOA.
 - [Sound, Squeezed](https://greeky.org/sound-squeezed/): The same kind of page about Opus.
 
