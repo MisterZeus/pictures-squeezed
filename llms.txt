@@ -14,6 +14,7 @@ It was inspired by Unraveling the JPEG by Omar Shehata, who had no part in the p
 - [The JPEG standard](https://www.w3.org/Graphics/JPEG/itu-t81.pdf): ITU-T T.81.
 - [Pictures, Intact](https://greeky.org/pictures-intact/): The same kind of page about PNG.
 - [Quite OK Formats](https://greeky.org/quite-ok-formats/): The same kind of page about QOI and QOA.
+- [Motion, Squeezed](https://greeky.org/motion-squeezed/): The same kind of page about VP8 video, which follows on from this one.
 - [Sound, Squeezed](https://greeky.org/sound-squeezed/): The same kind of page about Opus.
 
 ## Optional
